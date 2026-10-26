@@ -27,7 +27,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (!uid) return;
     return onSnapshot(
       doc(db, "users", uid),
-      (snap) => setProfile(snap.exists() ? (snap.data() as UserProfile) : null),
+      {includeMetadataChanges: true},
+      (snap) => {
+        if(snap.metadata.hasPendingWrites){return}
+        setProfile(snap.exists() ? (snap.data() as UserProfile) : null)},
       (err) => { console.error(err); setError(true); }
     );
   }, [uid]);

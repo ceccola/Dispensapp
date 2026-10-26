@@ -1,13 +1,91 @@
 rules_version = '2';
 
 service cloud.firestore {
-  match /databases/{database}/documents{
-    match /users/{uid}{
-    allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.groupId == null
+  match /databases/{database}/documents {
+    match /users/{uid} {
+      allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.groupId == null
                                              && request.resource.data.name is string 
                                              && request.resource.data.createdAt == request.time
                                              && request.resource.data.keys().hasOnly(['name','groupId','createdAt']);
-    allow read: if request.auth.uid == uid;
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow update: if request.auth != null && request.auth.uid == uid 
+                                              && resource.data.groupId == null
+                                              && request.resource.data.groupId is string
+                                              && existsAfter(/databases/$(database)/documents/groups/$(request.resource.data.groupId))
+                                              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['groupId']);
+    }
+
+    match /groups/{gId} {
+      function isMember() {
+        let userDoc = get(/databases/$(database)/documents/users/$(request.auth.uid));
+        return userDoc.data.groupId == gId;
+      }
+
+      allow create: if request.auth != null && request.auth.uid == request.resource.data.createdBy
+                                              && request.resource.data.name is string
+                                              && request.resource.data.name.size() <= 10
+                                              && request.resource.data.name.matches('.*\\S.*')
+                                              && request.resource.data.keys().hasOnly(['name', 'createdBy', 'createdAt'])
+                                              && request.time == request.resource.data.createdAt
+                                              && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.groupId == gId;
+      allow read: if request.auth != null && isMember();
+      match /pantry/{itemId} {
+        function validPantry(data) {
+          return data.keys().hasOnly(['qty', 'minThreshold']) && data.qty is number && data.qty >= 0
+            && (!data.keys().hasAny(['minThreshold']) || (data.minThreshold is number && data.minThreshold >= 0));
+        }
+        allow read: if request.auth!=null && isMember(); 
+        allow create, update: if request.auth!=null && isMember() && validPantry(request.resource.data);                                                               
+        allow delete: if request.auth!=null && isMember();
+      }
+      match /recipes/{rId} {
+        function validRecipe(data) {
+          return data.keys().hasOnly(['name', 'ingredients', 'archived']) && data.name is string && data.name.matches('.*\\S.*') && data.name.size() <= 60
+                 && data.ingredients is list && data.ingredients.size() > 0 && data.ingredients.size() <= 20 && data.archived is bool;
+        }
+        allow read: if request.auth!=null && isMember(); 
+        allow create, update: if request.auth!=null && isMember() && validRecipe(request.resource.data);
+      }
+      match /meals/{mId} {
+        function validConsumed(c){
+          return c is list && c.size() > 0 && c.size() <= 20;
+        }
+        function changeRecipeOk(){
+          return resource.data.status == "planned" && request.resource.data.status == "planned" 
+                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recipeId'])
+                 && request.resource.data.recipeId is string;
+        }
+        function confirmOk(){
+          let d = request.resource.data;
+          return resource.data.status == "planned" && d.status == "confirmed" 
+                && d.diff(resource.data).affectedKeys().hasOnly(['status', 'consumed' ,'confirmedBy', 'confirmedAt'])
+                && validConsumed(d.consumed)
+                && d.confirmedBy == request.auth.uid
+                && d.confirmedAt == request.time;
+        }
+        allow read: if isMember();
+        allow create: if isMember() && request.resource.data.keys().hasOnly(['recipeId', 'status'])
+                                    && request.resource.data.status is string
+                                    && request.resource.data.status == 'planned';
+        allow update: if isMember() && (changeRecipeOk() || confirmOk()); 
+        allow delete: if isMember() && resource.data.status == 'planned';
+      }
+      match /ingredients/{ingredientId} {
+        function validIngredient(data) {
+          return data.keys().hasOnly(['name', 'unit', 'category', 'typicalPack', 'archived']) && data.archived is bool
+                 && data.name is string && data.name.matches('.*\\S.*') && data.name.size() <= 60
+                 && data.unit in ['g', 'ml', 'pz']
+                 && data.category in ['Frigo', 'Dispensa', 'Surgelati']
+                 && (!('typicalPack' in data) || (data.typicalPack is number && data.typicalPack > 0));
+        }
+        allow read: if isMember(); 
+        allow create: if isMember() && validIngredient(request.resource.data); 
+        allow update: if isMember() && validIngredient(request.resource.data) && request.resource.data.unit == resource.data.unit;
+      } 
+    }
+
+    match /catalog/{itemId} {
+      allow read: if request.auth != null;
     }
   }
 }

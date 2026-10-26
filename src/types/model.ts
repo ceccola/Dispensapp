@@ -1,4 +1,5 @@
 import type {Timestamp} from "firebase/firestore"
+import type {User} from "firebase/auth"
 
 export interface UserDoc { //Rappresenta un utente in firestore
 	name:string;
@@ -6,16 +7,63 @@ export interface UserDoc { //Rappresenta un utente in firestore
 	createdAt: Timestamp;
 }
 export interface GroupDoc{ //Rappresenta un gruppo in firestore
-	name:string;
-	joinCode:string; 
+	name:string; 
+	createdBy: User;
 	createdAt: Timestamp;
-	shoppingDay:"monday" | "tuesday" | "wednesday" | "thursday" | "friday" | "saturday" | "sunday";
 }
-export interface MemberDoc{
-	role:"admin" | "member";
-	joinedAt: Timestamp;
-	joinCode?:string;
+export interface ItemDoc{ //Rappresenta un item del catalogo globale
+	name:string, 
+	unit:"g" | "ml" | "pz"
+	category: "Frigo" | "Dispensa" | "Surgelati"
+	confezioneTipica:number
 }
-export interface JoinCodeDoc{ //Rappresenta un codice di invito in firestore
-	groupId:string;
+//------------------------------------RICETTE DEL GRUPPO
+export interface RecipeIngredient{ //Rappresenta l'ingrediente della ricetta
+	ingredientId:string
+	qty:number
 }
+export interface RecipeDoc{ // Ricetta di un gruppo
+	name:string
+	ingredients:RecipeIngredient[]
+	archived:boolean
+}
+export interface Recipe extends RecipeDoc {
+	id:string
+	invalidRows:unknown[]
+}
+//---------------------------------
+export interface GroupIngredientDoc { //Item personalizzato del gruppo
+	name:string 
+	unit: "g" | "ml" | "pz"
+	category: "Frigo" | "Dispensa" | "Surgelati"
+	typicalPack?:number
+	archived:boolean
+}
+export type IngredientInfo = { //Tipo degli ingredienti per rappresentazione nel server
+	name:string 
+	unit: "g" | "ml" | "pz"
+	category: "Frigo" | "Dispensa" | "Surgelati"
+	typicalPack?:number
+	archived?:boolean
+	unknown?:boolean //Flag per indicare un elemento non trovato
+}
+
+export interface PantryDoc {
+	qty:number
+	minThreshold?:number
+}
+export interface PantryItem extends PantryDoc {
+	ingredientId:string
+}
+//---------------------------------PASTI
+//Stato di un pasto
+export type MealStatus = 'planned' | 'confirmed'
+//Documento che rappresenta un pasto in firebase
+export interface MealDoc {
+	recipeId:string
+	status:MealStatus 
+	consumed?:RecipeIngredient[]
+	confirmedBy?:string
+	confirmedAt?:Timestamp
+}
+export interface Meal extends MealDoc {id:string, invalidConsumed?:unknown[]}
