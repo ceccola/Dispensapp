@@ -46,7 +46,7 @@ export function IngredientsProvider({groupId, children}:{groupId:string,children
 			const merged = new Map([...catalog, ...groupIngredients]);
 			const get = (id:string): IngredientInfo => {
 				const item = merged.get(id); 
-				return item ?? {name:'Ingrediente sconosciuto',unit:'g', category:'Frigo', unknown:true}
+				return item ?? {name:'Ingrediente sconosciuto',unit:'g', category:'Panetteria', unknown:true}
 			}
 			const list = [...merged].map(([id, info])=>({id, info}))
 			return {status:'ready', get, list }

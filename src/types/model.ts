@@ -1,5 +1,18 @@
 import type {Timestamp} from "firebase/firestore"
 import type {User} from "firebase/auth"
+export type category = 
+  		| 'Ortofrutta'
+		| 'Carne'
+		| 'Pesce'
+		| 'Salumi e formaggi'
+		| 'Latticini e uova'
+		| 'Panetteria'
+		| 'Pasta, riso e cereali'
+		| 'Conserve e legumi'
+		| 'Condimenti e spezie'
+		| 'Dolci e colazione'
+		| 'Bevande'
+		| 'Surgelati'
 
 export interface UserDoc { //Rappresenta un utente in firestore
 	name:string;
@@ -14,7 +27,7 @@ export interface GroupDoc{ //Rappresenta un gruppo in firestore
 export interface ItemDoc{ //Rappresenta un item del catalogo globale
 	name:string, 
 	unit:"g" | "ml" | "pz"
-	category: "Frigo" | "Dispensa" | "Surgelati"
+	category: category
 	confezioneTipica:number
 }
 //------------------------------------RICETTE DEL GRUPPO
@@ -35,14 +48,14 @@ export interface Recipe extends RecipeDoc {
 export interface GroupIngredientDoc { //Item personalizzato del gruppo
 	name:string 
 	unit: "g" | "ml" | "pz"
-	category: "Frigo" | "Dispensa" | "Surgelati"
+	category: category
 	typicalPack?:number
 	archived:boolean
 }
 export type IngredientInfo = { //Tipo degli ingredienti per rappresentazione nel server
 	name:string 
 	unit: "g" | "ml" | "pz"
-	category: "Frigo" | "Dispensa" | "Surgelati"
+	category: category
 	typicalPack?:number
 	archived?:boolean
 	unknown?:boolean //Flag per indicare un elemento non trovato

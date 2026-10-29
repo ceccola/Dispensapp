@@ -8,7 +8,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AppShell } from './shell/AppShell.tsx'
 import { SettingsScreen } from './settings/SettingsScreen.tsx'
 import { RecipeScreen } from './recipes/RecipeScreen.tsx'
-import { MealsScreen } from './meals/MealsScreen.tsx'
+import { MenuSection } from './meals/MenuSection.tsx'
 export function AuthGate(){
 	const {user, profile, loading, error} = useAuth();
     if(error) return <p> Errore di caricamento. <button onClick={()=>logout()}>Esci</button></p>;
@@ -22,7 +22,7 @@ export function AuthGate(){
                     <Route element={<AppShell/>}>
                         <Route index element={<Navigate to='/pantry' replace/>}/>
                         <Route path='/pantry' element={<PantryScreen groupId={profile.groupId}/>}/>
-                        <Route path='/menu' element={<MealsScreen groupId={profile.groupId}/>}/>
+                        <Route path='/menu' element={<MenuSection groupId={profile.groupId} uid={user.uid}/>}/>
                         <Route path='/shopping' element={<p className='p-4'>Spesa</p>} />
                         <Route path='/recipes' element={<RecipeScreen groupId={profile.groupId}/>} />
                         <Route path='/settings' element={<SettingsScreen logout={logout} />}/>

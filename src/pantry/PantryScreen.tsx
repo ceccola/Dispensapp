@@ -24,12 +24,39 @@ export function PantryScreen({groupId}:{groupId:string}){
 
 	const rows = pantry.items.map((it)=>({...it, info:ingredients.get(it.ingredientId)})).sort((a,b)=>a.info.name.localeCompare(b.info.name));
 	
-	const groups = {'Frigo':[] as typeof rows, 'Surgelati':[] as typeof rows, 'Dispensa':[] as typeof rows, 'Altro': [] as typeof rows}; 
+	const groups = {
+		'Ortofrutta': [] as typeof rows, 
+		'Carne': [] as typeof rows,
+		'Pesce': [] as typeof rows,
+		'Salumi e formaggi': [] as typeof rows,
+		'Latticini e uova': [] as typeof rows,
+		'Panetteria': [] as typeof rows,
+		'Pasta, riso e cereali': [] as typeof rows,
+		'Conserve e legumi': [] as typeof rows,
+		'Condimenti e spezie': [] as typeof rows,
+		'Dolci e colazione': [] as typeof rows,
+		'Bevande': [] as typeof rows,
+		'Surgelati': [] as typeof rows,
+		'Altro': [] as typeof rows
+	}; 
 	for(const item of rows){
 		if(item.info.unknown) {groups['Altro'].push(item);continue; }
 		groups[item.info.category].push(item);
 	}
-	const order = ['Frigo', 'Dispensa', 'Surgelati'] as const 
+	const order = [ 
+  		'Ortofrutta',
+		'Carne',
+		'Pesce',
+		'Salumi e formaggi',
+		'Latticini e uova',
+		'Panetteria',
+		'Pasta, riso e cereali',
+		'Conserve e legumi',
+		'Condimenti e spezie',
+		'Dolci e colazione',
+		'Bevande',
+		'Surgelati',
+	] as const
 	return(
 		<div className="space-y-4 p-4">
 			<AddPantryDialog groupId={groupId}/>
