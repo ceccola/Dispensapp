@@ -57,7 +57,7 @@ export function MealsScreen({groupId}:{groupId:string}){
 						<PopoverTrigger render={
 							<Button type="button" variant='ghost' size='sm' aria-label="Apri calendario">
 								{`${formatShort(visibleDays[0])} - ${formatShort(visibleDays[6])}`}
-								<CalendarDays size='size-4'/>
+								<CalendarDays className='size-4'/>
 							</Button>
 						}/>
 						<PopoverContent className='w-auto p-0'>

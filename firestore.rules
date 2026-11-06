@@ -29,6 +29,9 @@ service cloud.firestore {
                                               && request.time == request.resource.data.createdAt
                                               && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.groupId == gId;
       allow read: if request.auth != null && isMember();
+      allow update: if isMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shoppingDay'])
+                                  && request.resource.data.shoppingDay is int 
+                                  && request.resource.data.shoppingDay >= 0 && request.resource.data.shoppingDay <= 6
       match /pantry/{itemId} {
         function validPantry(data) {
           return data.keys().hasOnly(['qty', 'minThreshold']) && data.qty is number && data.qty >= 0
@@ -75,17 +78,42 @@ service cloud.firestore {
           return data.keys().hasOnly(['name', 'unit', 'category', 'typicalPack', 'archived']) && data.archived is bool
                  && data.name is string && data.name.matches('.*\\S.*') && data.name.size() <= 60
                  && data.unit in ['g', 'ml', 'pz']
-                 && data.category in ['Frigo', 'Dispensa', 'Surgelati']
+                 && data.category in ['Ortofrutta','Carne','Pesce','Salumi e formaggi','Latticini e uova','Panetteria','Pasta, riso e cereali','Conserve e legumi','Condimenti e spezie','Dolci e colazione','Bevande','Surgelati',]
                  && (!('typicalPack' in data) || (data.typicalPack is number && data.typicalPack > 0));
         }
         allow read: if isMember(); 
         allow create: if isMember() && validIngredient(request.resource.data); 
         allow update: if isMember() && validIngredient(request.resource.data) && request.resource.data.unit == resource.data.unit;
       } 
+      match /shoppingLists/{listId} {
+        allow read: if isMember(); 
+        allow create: if isMember() && request.resource.data.status == 'open' 
+                                    && request.resource.data.createdBy == request.auth.uid 
+                                    && request.resource.data.createdAt is timestamp 
+                                    && request.resource.data.createdAt == request.time 
+                                    && request.resource.data.keys().hasOnly(['status', 'createdBy', 'createdAt']);
+        allow update: if isMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'confirmedBy', 'confirmedAt'])
+                                    && resource.data.status == 'open'
+                                    && request.resource.data.status == 'confirmed'
+                                    && request.resource.data.confirmedBy == request.auth.uid 
+                                    && request.resource.data.confirmedAt == request.time;
+        match /items/{itemId} {
+          allow read: if isMember(); 
+          allow create: if isMember() && request.resource.data.keys().hasOnly(['qty', 'checked'])
+                                      && request.resource.data.qty is number && request.resource.data.qty > 0
+                                      && request.resource.data.checked == false
+                                      && getAfter(/databases/$(database)/documents/groups/$(gId)/shoppingLists/$(listId)).data.status == 'open'; 
+          allow update: if isMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checked'])
+                                      && request.resource.data.checked is bool
+                                      && get(/databases/$(database)/documents/groups/$(gId)/shoppingLists/$(listId)).data.status == 'open'; 
+          allow delete: if isMember() && get(/databases/$(database)/documents/groups/$(gId)/shoppingLists/$(listId)).data.status == 'open';
+        }
+      }
     }
 
     match /catalog/{itemId} {
       allow read: if request.auth != null;
     }
+    
   }
 }

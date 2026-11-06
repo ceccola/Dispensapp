@@ -30,3 +30,6 @@ notifier
 *.njsproj
 *.sln
 *.sw?
+
+# Test generati dall'analisi (fuori dal progetto)
+ai_tests

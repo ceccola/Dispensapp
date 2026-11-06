@@ -16,7 +16,6 @@ export function useMeals(groupId:string, from:string, toExclusive:string): Meals
 	const [state, setState] = useState<Loaded | null>(null)
 
 	useEffect(()=>{
-		
 		//Query dei pasti della settimana
 		const q  = query(collection(db, 'groups', groupId, 'meals'), 
 							where(documentId(), '>=', from), 

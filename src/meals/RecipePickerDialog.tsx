@@ -52,9 +52,9 @@ export function RecipePickerDialog({groupId, day, slot, title, meal, recipes, on
 									key={r.id} 
 									onClick={()=>choose(r.id)}>
 										<span>{r.name}</span>
-										{r.invalidRows.length > 0 && (
+										{(r.invalidRows?.length ?? 0) > 0 && (
 											<Badge variant="destructive">
-												{r.invalidRows.length}{r.invalidRows.length === 1 ? ' riga non valida' : ' righe non valide'}
+												{r.invalidRows?.length ?? 0}{(r.invalidRows?.length ?? 0) === 1 ? ' riga non valida' : ' righe non valide'}
 											</Badge>
 										)}
 										{r.id === meal?.recipeId && <Check/>}

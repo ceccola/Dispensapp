@@ -18,7 +18,6 @@ function throwError(err: unknown){
 		}
 }
 //Funzioni joinGroup e createGroup
-
 export async function createGroup(uid:string, name:string){
 	if (!uid) {
 		throw new GroupError("not-authenticated");
@@ -60,4 +59,3 @@ export async function joinGroup(uid:string, groupId:string){
 		throwError(err);
 	}
 }
-// pppppppppppppppppppp

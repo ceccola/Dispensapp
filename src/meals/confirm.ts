@@ -5,13 +5,13 @@ export function consumedFromRecipe(recipe:Recipe):RecipeIngredient[]{
 	//Copia degli ingredienti della ricetta per non lavorare sugli stessi riferimenti
 	return recipe.ingredients.map((r)=>({ingredientId:r.ingredientId, qty:r.qty})) 
 }
-
-export function pendingMeals(meals:Meal[], today:string):Meal[]{
-	function compareMeals(a:Meal, b:Meal){
+export function compareMeals(a:Meal, b:Meal){
 		const parsedA = parseMealId(a.id)
 		const parsedB = parseMealId(b.id)
 		return parsedA!.date.localeCompare(parsedB!.date) || SLOTS.indexOf(parsedA!.slot) - SLOTS.indexOf(parsedB!.slot)
 	}
+export function pendingMeals(meals:Meal[], today:string):Meal[]{
+	
 	const pending = meals.filter((m)=>{
 		const date = parseMealId(m.id)?.date ?? null
 		if(date === null) return false 

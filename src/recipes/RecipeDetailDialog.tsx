@@ -32,7 +32,7 @@ export function RecipeDetailDialog({recipe, getInfo, onClose, onEdit, onArchive}
 					</DialogHeader>
 
 					<div className="space-y-4">
-						<InvalidRowsAlert rows={recipe.invalidRows} getName={getName}/>
+						<InvalidRowsAlert rows={recipe.invalidRows ?? []} getName={getName}/>
 						{recipe.ingredients.length === 0 && <p>Nessun ingrediente valido</p>}
 						<ul className="space-y-2">
 							{recipe.ingredients.map((row, i)=>{

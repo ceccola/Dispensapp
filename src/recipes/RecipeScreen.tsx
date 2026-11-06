@@ -49,9 +49,9 @@ export function RecipeScreen({groupId}:{groupId:string}){
 					  className="flex w-full items-center justify-between rounded-md border p-3 text-left"
 					>
 						<span>{r.name}</span>
-						{r.invalidRows.length > 0 && (
+						{(r.invalidRows?.length ?? 0) > 0 && (
 							<Badge variant='destructive'>
-								{r.invalidRows.length}{r.invalidRows.length === 1 ? ' riga non valida' : ' righe non valide'}
+								{r.invalidRows?.length ?? 0}{(r.invalidRows?.length ?? 0) === 1 ? ' riga non valida' : ' righe non valide'}
 							</Badge>
 						)}
 					</button>

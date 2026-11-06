@@ -1,4 +1,4 @@
-import { beforeAll, afterAll, test, beforeEach } from "vitest";
+import { beforeAll, afterAll, test, beforeEach, assert } from "vitest";
 import {
   doc,
   getDoc,
@@ -57,7 +57,12 @@ beforeEach(async ()=>{ //Prima di ogni test pulisce i dati su firestore e crea u
   await setDoc(doc(db, "groups/test-1234/meals", "p-meal"), {status:'planned', recipeId:"001"}); 
   await setDoc(doc(db, "groups/test-1234/meals", "c-meal"), {status:'confirmed', recipeId:"001", consumed:[{ingredientId:"120", qty:8, confirmedBy:"admin", confiemrdAt:Timestamp.now()}]})
   await setDoc(doc(db, "groups/test-1234/ingredients", "test"), {name:"pasta", unit:"g", category:"dispensa", typicalPack:500, archived:false})
-  });
+
+  await setDoc(doc(db, "groups/test-1234/shoppingLists/open"), {listId:'nc', status:'open', createdBy:'admin', createdAt:Timestamp.now(), completedBy:'admin', completedAt:Timestamp.now()})
+  await setDoc(doc(db, "groups/test-1234/shoppingLists/confirmed"), {listId:'confirmed', status:'confirmed', createdBy:'admin', createdAt:Timestamp.now(), completedBy:'admin', completedAt:Timestamp.now()})
+  await setDoc(doc(db, "groups/test-1234/shoppingLists/open/items/item-1"), {itemId:'sample', qty:10, checked:false})
+  await setDoc(doc(db, "groups/test-1234/shoppingLists/confirmed/items/item-1"), {itemId:'sample', qty:10, checked:true})
+});
 });
 //------------------------------TEST SU GRUPPI
 test("Entra in un gruppo esistente", async ()=>{
@@ -345,7 +350,119 @@ test("Un NON membro non può creare ingredienti", async ()=>{
   const dbUtente = testEnv.authenticatedContext("vale").firestore(); 
   await assertFails(setDoc(doc(dbUtente, "groups/test-1234/ingredients", "new"), {name:"arrosticini", unit:"pz", category:"Surgelati", archived:false}))
 }); 
-
-
-
-
+//------------------------------------TEST SU LISTA DELLA SPESA 
+test("un membro può creare la lista della spesa", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertSucceeds(setDoc(
+      doc(dbUtente, "groups/test-1234/shoppingLists/2026-11-07"), 
+      {status:'open', createdBy:'gio', createdAt:serverTimestamp()}))
+})
+test("Un NON membro non può creare la lista della spesa", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("vale").firestore()
+  await assertFails(setDoc(
+      doc(dbUtente, "groups/test-1234/shoppingLists/2026-11-07"), 
+      {status:'open', createdBy:'vale', createdAt:serverTimestamp()}))
+})
+test("un membro può spuntare un item della lista", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertSucceeds(updateDoc(doc(dbUtente, "groups/test-1234/shoppingLists/open/items/item-1"), {checked:true}))
+})
+test("un membro NON può modificare qty di un item della lista", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(updateDoc(doc(dbUtente, "groups/test-1234/shoppingLists/open/items/item-1"), {qty:9}))
+})
+test("un membro NON può creare un item con campi extra", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(setDoc(doc(dbUtente, "groups/test-1234/shoppingLists/open/items/item-2"), {qty:90, checked:false, vegan:true}))
+})
+test("un membro NON può modificare un item di lista completata", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(updateDoc(doc(dbUtente, "groups/test-1234/shoppingLists/confirmed/items/item-1"), {checked:false}))
+})
+test("Un membro non può impostare qty ≤ 0 in un item", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(setDoc(doc(dbUtente, "groups/test-1234/shoppingLists/open/items/item-2"), {qty:0, checked:false}))
+})
+test("Un membro non può impostare qty non numerico in un item", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(setDoc(doc(dbUtente, "groups/test-1234/shoppingLists/open/items/item-2"), {qty:'10', checked:false}))
+})
+test("Un membro non può creare un item con checked a true", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(setDoc(doc(dbUtente, "groups/test-1234/shoppingLists/open/items/item-2"), {qty:10, checked:true}))
+})
+test("Un membro può creare un item", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertSucceeds(setDoc(doc(dbUtente, "groups/test-1234/shoppingLists/open/items/item-2"), {qty:10, checked:false}))
+})
+test("Un membro non può creare un item in una lista completata", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(setDoc(doc(dbUtente, "groups/test-1234/shoppingLists/confirmed/items/item-2"), {qty:10, checked:false}))
+})
+test("Un non membro non può spuntare un item nella lista", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("vale").firestore()
+  await assertFails(updateDoc(doc(dbUtente, "groups/test-1234/shoppingLists/open/items/item-1"), {checked:true}))
+})
+test("Una creazione con uid non uguale a createdBy fallisce", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(setDoc(
+      doc(dbUtente, "groups/test-1234/shoppingLists/2026-11-07"), 
+      {status:'open', createdBy:'vale', createdAt:serverTimestamp()}))
+})
+test("Non si può creare una lista con status confirmed", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(setDoc(
+      doc(dbUtente, "groups/test-1234/shoppingLists/2026-11-07"), 
+      {status:'confirmed', createdBy:'gio', createdAt:serverTimestamp()}))
+})
+test("Non si può creare una lista con createdAt non timestamp", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(setDoc(
+      doc(dbUtente, "groups/test-1234/shoppingLists/2026-11-07"), 
+      {status:'open', createdBy:'gio', createdAt:10}))
+})
+test("Un membro può confermare una lista", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertSucceeds(updateDoc(
+      doc(dbUtente, "groups/test-1234/shoppingLists/open"), 
+      {status:'confirmed', confirmedBy:'gio', confirmedAt:serverTimestamp()}))
+})
+test("Un membro non può riportare ad open una lista confirmed", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(updateDoc(
+      doc(dbUtente, "groups/test-1234/shoppingLists/confirmed"), 
+      {status:'open'}))
+})
+test("Con lista open si può cancellare un item", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertSucceeds(deleteDoc(doc(dbUtente, "groups/test-1234/shoppingLists/open/items/item-1")))
+})
+test("Un membro non può impostare cheched ad un valore non booleano", async()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(updateDoc(doc(dbUtente, "groups/test-1234/shoppingLists/open/items/item-1"), {cheched:'true'}))
+})
+//---------------------------------TEST SU SHOPPINGDAY
+test("Un membro imposta il giorno della settimana corretto", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertSucceeds(updateDoc(doc(dbUtente, "groups/test-1234"), {shoppingDay:3}))
+})
+test("Un membro non può impostare un giorno fuori intervallo", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(updateDoc(doc(dbUtente, "groups/test-1234"), {shoppingDay:7}))
+})
+test("Un membro non può impostare un giorno non intero", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(updateDoc(doc(dbUtente, "groups/test-1234"), {shoppingDay:2.5}))
+})
+test("Un membro non può aggiornare shoppingDay e nome del gruppo", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(updateDoc(doc(dbUtente, "groups/test-1234"), {name:'change', shoppingDay:2}))
+})
+test("Un NON membro non può impostare shoppingDay", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("vale").firestore()
+  await assertFails(updateDoc(doc(dbUtente, "groups/test-1234"), {shoppingDay:2}))
+})
+test("Un membro non può aggiornare il nome del gruppo", async ()=>{
+  const dbUtente = testEnv.authenticatedContext("gio").firestore()
+  await assertFails(updateDoc(doc(dbUtente, "groups/test-1234"), {name:'change'}))
+})

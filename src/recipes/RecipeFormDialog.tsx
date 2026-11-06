@@ -10,6 +10,8 @@ import { createRecipe, RecipeServiceError, serviceErrorMessage, updateRecipe } f
 import { toast } from "sonner";
 import type { Recipe } from "@/types/model";
 import { InvalidRowsAlert } from "./InvalidRowsAlert";
+import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
+
 type FormRow = {key:string; ingredientId:string; qty:string}
 export function RecipeFormDialog({groupId, recipe, onClose}:{groupId:string, recipe?:Recipe, onClose:()=>void}){
 	const ingredients = useIngredients(); 
@@ -81,9 +83,9 @@ export function RecipeFormDialog({groupId, recipe, onClose}:{groupId:string, rec
 					<DialogTitle>{recipe ? 'Modifica ricetta' : 'Nuova ricetta'}</DialogTitle>
 				</DialogHeader>
 				<div className="flex min-h-0 flex-1 flex-col gap-4">
-					{recipe && recipe.invalidRows.length > 0 && (
+					{recipe && (recipe.invalidRows?.length ?? 0) > 0 && (
 						<>
-							<InvalidRowsAlert rows={recipe.invalidRows} getName={getName}/>
+							<InvalidRowsAlert rows={recipe.invalidRows ?? []} getName={getName}/>
 							<p className="text-sm text-muted-foreground">Salvando, le righe non valide verranno rimosse</p>
 						</>
 					)}
@@ -103,15 +105,42 @@ export function RecipeFormDialog({groupId, recipe, onClose}:{groupId:string, rec
 								<div key={row.key} className="flex items-end gap-2">
 									<div className="flex-1 space-y-1.5">
 										<Label htmlFor={`select-${row.key}`}>Ingrediente</Label>
-										<Select value={row.ingredientId} onValueChange={(value)=>updateRow(row.key, {ingredientId:value ?? ''})}>
-											<SelectTrigger id={`select-${row.key}`} aria-invalid={errorRow === index}><SelectValue placeholder="Scegli"/></SelectTrigger>
-											<SelectContent>
-												{selectable.map((it)=>(
-													<SelectItem key={it.id} value={it.id}>{it.info.name}</SelectItem>
-												))}
-												{(row.ingredientId && !inList) && <SelectItem key={`archived-${row.ingredientId}`} value={row.ingredientId}>{extraLabel}</SelectItem> }
-											</SelectContent>
-										</Select>
+										<Combobox 
+										 items={[
+											...selectable.map((i)=>i.id), 
+											...(row.ingredientId && inList ? [row.ingredientId] : [])
+										 ]}
+										 value={row.ingredientId || null}
+										 onValueChange={(value)=>updateRow(row.key, {ingredientId:value ?? ''})}
+										 itemToStringLabel={(id)=>selectable.find((item)=>item.id)?.info.name ?? (id === row.ingredientId ? extraLabel : '')}
+										 filter={(id, query)=>{
+											const label = selectable.find((item)=>item.id === id)?.info.name ?? (id === row.ingredientId ? extraLabel : '')
+											return label.toLocaleLowerCase().includes(query.toLocaleLowerCase())
+										 }}
+										>
+											<ComboboxInput
+											id={`select-${row.key}`}
+											placeholder='Cerca un ingrediente'
+											aria-invalid={errorRow === index}
+											/>
+											<ComboboxContent>
+												<ComboboxEmpty>Nessun ingrediente trovato</ComboboxEmpty>
+												<ComboboxList>
+										 			{(id)=>{
+														const label = 
+														selectable.find((item)=>item.id === id)?.info.name ?? (id === row.ingredientId ? extraLabel :'')
+														return (
+															<ComboboxItem key={id} value={id}>
+																{label}
+															</ComboboxItem>
+														)
+													}}
+												</ComboboxList>
+
+											
+											</ComboboxContent>
+											
+										</Combobox>
 									</div>
 									<div className="w-24 space-y-1.5">
 										<Label htmlFor={`qty-${row.key}`}>Quantità {unit && ` (${unit})`}</Label>
