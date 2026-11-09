@@ -5,7 +5,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle} from "@/components/ui
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { createRecipe, RecipeServiceError, serviceErrorMessage, updateRecipe } from "./recipeService";
 import { toast } from "sonner";
 import type { Recipe } from "@/types/model";

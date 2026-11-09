@@ -119,7 +119,7 @@ export function ShoppingListView({
   }
   if (shopping.status === "none") {
     return (
-      <div className="flex h-full flex-col items-center justify-center justify-center gap-3">
+      <div className="flex min-h-[calc(100dvh-5rem)] flex-col items-center justify-center gap-3">
         <Button
           className="h-40 w-40 rounded-full text-lg"
           disabled={generating}
@@ -190,7 +190,7 @@ export function ShoppingListView({
     }
     return (
       <div className="space-y-2 p-3">
-        <h1 className="font-bold">Lista della spesa</h1>
+        <h1 className="text-2xl font-bold">Lista della spesa</h1>
         {(invalid.length > 0 || skipped.length > 0) && (
           <div className="flex items-center justify-center flex-col gap-2">
             {invalid.length > 0 && (

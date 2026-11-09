@@ -32,8 +32,8 @@ export function useGroup(groupId:string):GroupValue{
 	}, [groupId])
 
 	if(error) return {status:'error', error}
-	if(group === undefined) return {status:'none'}
-	if(group === null) return {status:'loading'}
+	if(group === undefined) return {status:'loading'}
+	if(group === null) return {status:'none'}
 	return {status:'ready', group}
 
 }

@@ -26,7 +26,7 @@ export function AuthGate(){
                         <Route path='/menu' element={<MenuSection groupId={profile.groupId} uid={user.uid}/>}/>
                         <Route path='/shopping' element={<ShoppingScreen groupId={profile.groupId} uid={user.uid}/>} />
                         <Route path='/recipes' element={<RecipeScreen groupId={profile.groupId}/>} />
-                        <Route path='/settings' element={<SettingsScreen logout={logout} />}/>
+                        <Route path='/settings' element={<SettingsScreen groupId={profile.groupId} user={user} logout={logout} />}/>
                         <Route path='*' element={<Navigate to='/pantry' replace/>}/>
                     </Route>
                 </Routes>

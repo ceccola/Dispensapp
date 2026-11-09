@@ -1,4 +1,4 @@
-import { getAI, getGenerativeModel, GoogleAIBackend, SchemaType, ThinkingLevel } from "firebase/ai";
+import { getAI, getGenerativeModel, GoogleAIBackend, SchemaType} from "firebase/ai";
 import { app, db } from "@/firebase";
 import { resizeImage } from "./resizeImage";
 import { fileToGenerativePart } from "./fileToGenerativePart";
