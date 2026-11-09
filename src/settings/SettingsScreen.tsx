@@ -1,5 +1,7 @@
 import type { User } from "firebase/auth";
 import { CalendarDays, LogOut, UsersRound, UserRound } from "lucide-react";
+import type { User } from "firebase/auth";
+import { CalendarDays, LogOut, UsersRound, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -10,6 +12,7 @@ import {
 } from "@/components/ui/card";
 import { useGroup } from "@/groups/useGroup";
 import type { weekDay } from "@/types/model";
+import { NotificationsSettings } from "./NotificationsSettings";
 
 const weekDayNames: Record<weekDay, string> = {
   0: "Domenica",
@@ -98,6 +101,8 @@ export function SettingsScreen({
           )}
         </CardContent>
       </Card>
+
+      <NotificationsSettings uid={user.uid} />
 
       <Button
         variant="destructive"

@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 import { precacheAndRoute } from "workbox-precaching";
 import { clientsClaim } from "workbox-core";
-//eHEDPe9qhF3xJIAS-2Cwbz FID installazione su iPad
+
 
 declare const self: ServiceWorkerGlobalScope;
 
@@ -21,12 +21,16 @@ self.addEventListener("push", (event)=>{
 	event.waitUntil(
 		self.registration.showNotification(n.title ?? "Dispensa", {
 			body: n.body?? "", 
-			icon: "/assets/react.svg",
+			icon: "/pwa-192x192.png",
 		})
 	); 
 }); 
 
 self.addEventListener("notificationclick", (event)=>{
 	event.notification.close();
-	event.waitUntil(self.clients.openWindow("/"));
+	event.waitUntil(
+		self.clients.matchAll({type:'window', includeUncontrolled:true})
+					.then((wins)=>wins.length > 0 ? wins[0].focus() : self.clients.openWindow("/")
+				),
+	);
 });

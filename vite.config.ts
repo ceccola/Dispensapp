@@ -13,16 +13,25 @@ export default defineConfig({
       filename: "sw.ts",
       registerType: "autoUpdate",
       manifest: {
-      name: "Dispensa Familiare", short_name: "Dispensa",
-      start_url: "/", display: "standalone",
-      theme_color: "#ffffff", background_color: "#ffffff",
-      icons: [
-        { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
-        { src: "pwa-512x512.png", sizes: "512x512", type: "image/png" },
-        { src: "maskable-icon-512x512.png", sizes: "512x512", type: "image/png", purpose: "maskable" }
-      ]
-    }
-  })
+        name: "Dispensa Familiare",
+        short_name: "Dispensa",
+        start_url: "/",
+        display: "standalone",
+        theme_color: "#ffffff",
+        background_color: "#ffffff",
+        icons: [
+          { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
+          { src: "pwa-192x192.png", sizes: "192x192", type: "image/png" },
+          { src: "pwa-512x512.png", sizes: "512x512", type: "image/png" },
+          {
+            src: "maskable-icon-512x512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
+          },
+        ],
+      },
+    })
   ],
   resolve: {
     alias: {

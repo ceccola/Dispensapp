@@ -1,0 +1,42 @@
+name: Notifiche
+
+on:
+  schedule:
+    # 08:00, 14:00 e 21:00 di Roma, in UTC sia con l'ora legale sia con quella solare.
+    # Minuto :10 perché a inizio ora GitHub è più congestionato.
+    - cron: "10 6,7,12,13,19,20 * * *"
+  workflow_dispatch:
+    inputs:
+      force_slot:
+        description: "pranzo, cena o spesa. Vuoto = automatico"
+        type: string
+        default: ""
+      dry_run:
+        description: "Solo simulazione, non invia nulla"
+        type: boolean
+        default: true
+
+concurrency:
+  group: notifier
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: notifier
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: notifier/package-lock.json
+      - run: npm ci
+      - run: npm start
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          FORCE_SLOT: ${{ inputs.force_slot }}
+          DRY_RUN: ${{ inputs.dry_run && '1' || '' }}

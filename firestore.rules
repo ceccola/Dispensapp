@@ -4,15 +4,24 @@ service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{uid} {
       allow create: if request.auth != null && request.auth.uid == uid && request.resource.data.groupId == null
-                                             && request.resource.data.name is string 
-                                             && request.resource.data.createdAt == request.time
-                                             && request.resource.data.keys().hasOnly(['name','groupId','createdAt']);
+        && request.resource.data.name is string 
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.keys().hasOnly(['name','groupId','createdAt']);
       allow read: if request.auth != null && request.auth.uid == uid;
       allow update: if request.auth != null && request.auth.uid == uid 
-                                              && resource.data.groupId == null
-                                              && request.resource.data.groupId is string
-                                              && existsAfter(/databases/$(database)/documents/groups/$(request.resource.data.groupId))
-                                              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['groupId']);
+        && resource.data.groupId == null
+        && request.resource.data.groupId is string
+        && existsAfter(/databases/$(database)/documents/groups/$(request.resource.data.groupId))
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['groupId']);
+      match /devices/{fid} {
+        allow create, update: if request.auth != null && request.auth.uid == uid
+          && fid.size() <= 128
+          && request.resource.data.keys().hasOnly(['fid', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['fid', 'updatedAt'])
+          && request.resource.data.fid == fid
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if request.auth != null && request.auth.uid == uid;
+      }
     }
 
     match /groups/{gId} {
@@ -22,96 +31,96 @@ service cloud.firestore {
       }
 
       allow create: if request.auth != null && request.auth.uid == request.resource.data.createdBy
-                                              && request.resource.data.name is string
-                                              && request.resource.data.name.size() <= 10
-                                              && request.resource.data.name.matches('.*\\S.*')
-                                              && request.resource.data.keys().hasOnly(['name', 'createdBy', 'createdAt'])
-                                              && request.time == request.resource.data.createdAt
-                                              && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.groupId == gId;
-      allow read: if request.auth != null && isMember();
-      allow update: if isMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shoppingDay'])
-                                  && request.resource.data.shoppingDay is int 
-                                  && request.resource.data.shoppingDay >= 0 && request.resource.data.shoppingDay <= 6
-      match /pantry/{itemId} {
-        function validPantry(data) {
-          return data.keys().hasOnly(['qty', 'minThreshold']) && data.qty is number && data.qty >= 0
-            && (!data.keys().hasAny(['minThreshold']) || (data.minThreshold is number && data.minThreshold >= 0));
+        && request.resource.data.name is string
+        && request.resource.data.name.size() <= 10
+          && request.resource.data.name.matches('.*\\S.*')
+          && request.resource.data.keys().hasOnly(['name', 'createdBy', 'createdAt'])
+          && request.time == request.resource.data.createdAt
+          && getAfter(/databases/$(database)/documents/users/$(request.auth.uid)).data.groupId == gId;
+        allow read: if request.auth != null && isMember();
+        allow update: if isMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shoppingDay'])
+          && request.resource.data.shoppingDay is int 
+          && request.resource.data.shoppingDay >= 0 && request.resource.data.shoppingDay <= 6
+        match /pantry/{itemId} {
+          function validPantry(data) {
+            return data.keys().hasOnly(['qty', 'minThreshold']) && data.qty is number && data.qty >= 0
+              && (!data.keys().hasAny(['minThreshold']) || (data.minThreshold is number && data.minThreshold >= 0));
+          }
+          allow read: if request.auth!=null && isMember(); 
+          allow create, update: if request.auth!=null && isMember() && validPantry(request.resource.data);                                                               
+          allow delete: if request.auth!=null && isMember();
         }
-        allow read: if request.auth!=null && isMember(); 
-        allow create, update: if request.auth!=null && isMember() && validPantry(request.resource.data);                                                               
-        allow delete: if request.auth!=null && isMember();
-      }
-      match /recipes/{rId} {
-        function validRecipe(data) {
-          return data.keys().hasOnly(['name', 'ingredients', 'archived']) && data.name is string && data.name.matches('.*\\S.*') && data.name.size() <= 60
-                 && data.ingredients is list && data.ingredients.size() > 0 && data.ingredients.size() <= 20 && data.archived is bool;
+        match /recipes/{rId} {
+          function validRecipe(data) {
+            return data.keys().hasOnly(['name', 'ingredients', 'archived']) && data.name is string && data.name.matches('.*\\S.*') && data.name.size() <= 60
+              && data.ingredients is list && data.ingredients.size() > 0 && data.ingredients.size() <= 20 && data.archived is bool;
+          }
+          allow read: if request.auth!=null && isMember(); 
+          allow create, update: if request.auth!=null && isMember() && validRecipe(request.resource.data);
         }
-        allow read: if request.auth!=null && isMember(); 
-        allow create, update: if request.auth!=null && isMember() && validRecipe(request.resource.data);
-      }
-      match /meals/{mId} {
-        function validConsumed(c){
-          return c is list && c.size() > 0 && c.size() <= 20;
+        match /meals/{mId} {
+          function validConsumed(c){
+            return c is list && c.size() > 0 && c.size() <= 20;
+          }
+          function changeRecipeOk(){
+            return resource.data.status == "planned" && request.resource.data.status == "planned" 
+              && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recipeId'])
+              && request.resource.data.recipeId is string;
+          }
+          function confirmOk(){
+            let d = request.resource.data;
+            return resource.data.status == "planned" && d.status == "confirmed" 
+              && d.diff(resource.data).affectedKeys().hasOnly(['status', 'consumed' ,'confirmedBy', 'confirmedAt'])
+              && validConsumed(d.consumed)
+              && d.confirmedBy == request.auth.uid
+              && d.confirmedAt == request.time;
+          }
+          allow read: if isMember();
+          allow create: if isMember() && request.resource.data.keys().hasOnly(['recipeId', 'status'])
+            && request.resource.data.status is string
+            && request.resource.data.status == 'planned';
+          allow update: if isMember() && (changeRecipeOk() || confirmOk()); 
+          allow delete: if isMember() && resource.data.status == 'planned';
         }
-        function changeRecipeOk(){
-          return resource.data.status == "planned" && request.resource.data.status == "planned" 
-                 && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['recipeId'])
-                 && request.resource.data.recipeId is string;
-        }
-        function confirmOk(){
-          let d = request.resource.data;
-          return resource.data.status == "planned" && d.status == "confirmed" 
-                && d.diff(resource.data).affectedKeys().hasOnly(['status', 'consumed' ,'confirmedBy', 'confirmedAt'])
-                && validConsumed(d.consumed)
-                && d.confirmedBy == request.auth.uid
-                && d.confirmedAt == request.time;
-        }
-        allow read: if isMember();
-        allow create: if isMember() && request.resource.data.keys().hasOnly(['recipeId', 'status'])
-                                    && request.resource.data.status is string
-                                    && request.resource.data.status == 'planned';
-        allow update: if isMember() && (changeRecipeOk() || confirmOk()); 
-        allow delete: if isMember() && resource.data.status == 'planned';
-      }
-      match /ingredients/{ingredientId} {
-        function validIngredient(data) {
-          return data.keys().hasOnly(['name', 'unit', 'category', 'typicalPack', 'archived']) && data.archived is bool
-                 && data.name is string && data.name.matches('.*\\S.*') && data.name.size() <= 60
-                 && data.unit in ['g', 'ml', 'pz']
-                 && data.category in ['Ortofrutta','Carne','Pesce','Salumi e formaggi','Latticini e uova','Panetteria','Pasta, riso e cereali','Conserve e legumi','Condimenti e spezie','Dolci e colazione','Bevande','Surgelati',]
-                 && (!('typicalPack' in data) || (data.typicalPack is number && data.typicalPack > 0));
-        }
-        allow read: if isMember(); 
-        allow create: if isMember() && validIngredient(request.resource.data); 
-        allow update: if isMember() && validIngredient(request.resource.data) && request.resource.data.unit == resource.data.unit;
-      } 
-      match /shoppingLists/{listId} {
-        allow read: if isMember(); 
-        allow create: if isMember() && request.resource.data.status == 'open' 
-                                    && request.resource.data.createdBy == request.auth.uid 
-                                    && request.resource.data.createdAt is timestamp 
-                                    && request.resource.data.createdAt == request.time 
-                                    && request.resource.data.keys().hasOnly(['status', 'createdBy', 'createdAt']);
-        allow update: if isMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'confirmedBy', 'confirmedAt'])
-                                    && resource.data.status == 'open'
-                                    && request.resource.data.status == 'confirmed'
-                                    && request.resource.data.confirmedBy == request.auth.uid 
-                                    && request.resource.data.confirmedAt == request.time;
-        match /items/{itemId} {
+        match /ingredients/{ingredientId} {
+          function validIngredient(data) {
+            return data.keys().hasOnly(['name', 'unit', 'category', 'typicalPack', 'archived']) && data.archived is bool
+              && data.name is string && data.name.matches('.*\\S.*') && data.name.size() <= 60
+              && data.unit in ['g', 'ml', 'pz']
+              && data.category in ['Ortofrutta','Carne','Pesce','Salumi e formaggi','Latticini e uova','Panetteria','Pasta, riso e cereali','Conserve e legumi','Condimenti e spezie','Dolci e colazione','Bevande','Surgelati',]
+              && (!('typicalPack' in data) || (data.typicalPack is number && data.typicalPack > 0));
+          }
           allow read: if isMember(); 
-          allow create: if isMember() && request.resource.data.keys().hasOnly(['qty', 'checked'])
-                                      && request.resource.data.qty is number && request.resource.data.qty > 0
-                                      && request.resource.data.checked == false
-                                      && getAfter(/databases/$(database)/documents/groups/$(gId)/shoppingLists/$(listId)).data.status == 'open'; 
-          allow update: if isMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checked'])
-                                      && request.resource.data.checked is bool
-                                      && get(/databases/$(database)/documents/groups/$(gId)/shoppingLists/$(listId)).data.status == 'open'; 
-          allow delete: if isMember() && get(/databases/$(database)/documents/groups/$(gId)/shoppingLists/$(listId)).data.status == 'open';
+          allow create: if isMember() && validIngredient(request.resource.data); 
+          allow update: if isMember() && validIngredient(request.resource.data) && request.resource.data.unit == resource.data.unit;
+        } 
+        match /shoppingLists/{listId} {
+          allow read: if isMember(); 
+          allow create: if isMember() && request.resource.data.status == 'open' 
+            && request.resource.data.createdBy == request.auth.uid 
+            && request.resource.data.createdAt is timestamp 
+            && request.resource.data.createdAt == request.time 
+            && request.resource.data.keys().hasOnly(['status', 'createdBy', 'createdAt']);
+          allow update: if isMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'confirmedBy', 'confirmedAt'])
+            && resource.data.status == 'open'
+            && request.resource.data.status == 'confirmed'
+            && request.resource.data.confirmedBy == request.auth.uid 
+            && request.resource.data.confirmedAt == request.time;
+          match /items/{itemId} {
+            allow read: if isMember(); 
+            allow create: if isMember() && request.resource.data.keys().hasOnly(['qty', 'checked'])
+              && request.resource.data.qty is number && request.resource.data.qty > 0
+              && request.resource.data.checked == false
+              && getAfter(/databases/$(database)/documents/groups/$(gId)/shoppingLists/$(listId)).data.status == 'open'; 
+            allow update: if isMember() && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['checked'])
+              && request.resource.data.checked is bool
+              && get(/databases/$(database)/documents/groups/$(gId)/shoppingLists/$(listId)).data.status == 'open'; 
+            allow delete: if isMember() && get(/databases/$(database)/documents/groups/$(gId)/shoppingLists/$(listId)).data.status == 'open';
+          }
         }
-      }
-      match /aliases/{key} {
-        allow read :if isMember(); 
-        allow create, update: if isMember() 
+        match /aliases/{key} {
+          allow read :if isMember(); 
+          allow create, update: if isMember() 
             && request.resource.data.keys().hasOnly(['ingredientId', 'line'])
             && request.resource.data.ingredientId is string 
             && request.resource.data.ingredientId.size() > 0 
@@ -119,13 +128,13 @@ service cloud.firestore {
             && request.resource.data.line is string 
             && request.resource.data.line.size() > 0 
             && request.resource.data.line.size < 100; 
-        allow delete: if isMember()
+          allow delete: if isMember()
+        }
       }
-    }
 
-    match /catalog/{itemId} {
-      allow read: if request.auth != null;
+      match /catalog/{itemId} {
+        allow read: if request.auth != null;
+      }
+
     }
-    
   }
-}
