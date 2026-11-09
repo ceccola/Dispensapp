@@ -136,10 +136,7 @@ export function RecipeFormDialog({groupId, recipe, onClose}:{groupId:string, rec
 														)
 													}}
 												</ComboboxList>
-
-											
-											</ComboboxContent>
-											
+											</ComboboxContent>							
 										</Combobox>
 									</div>
 									<div className="w-24 space-y-1.5">

@@ -14,7 +14,9 @@ export type category =
 		| 'Bevande'
 		| 'Surgelati'
 //Giorno della settimana (0 = domenica)	
-export type weekDay = 0 | 1 | 2 | 3 | 4 | 5 | 6 
+export type weekDay = 0 | 1 | 2 | 3 | 4 | 5 | 6
+//Unità di misura ammesse
+export type UnitMeasures = 'g' | 'ml' | 'pz' 
 export interface UserDoc { //Rappresenta un utente in firestore
 	name:string;
 	groupId:string | null;
@@ -31,7 +33,7 @@ export interface Group extends GroupDoc{
 }
 export interface ItemDoc{ //Rappresenta un item del catalogo globale
 	name:string, 
-	unit:"g" | "ml" | "pz"
+	unit:UnitMeasures
 	category: category
 	confezioneTipica:number
 }
@@ -52,14 +54,14 @@ export interface Recipe extends RecipeDoc {
 //---------------------------------
 export interface GroupIngredientDoc { //Item personalizzato del gruppo
 	name:string 
-	unit: "g" | "ml" | "pz"
+	unit: UnitMeasures
 	category: category
 	typicalPack?:number
 	archived:boolean
 }
 export type IngredientInfo = { //Tipo degli ingredienti per rappresentazione nel server
 	name:string 
-	unit: "g" | "ml" | "pz"
+	unit: UnitMeasures
 	category: category
 	typicalPack?:number
 	archived?:boolean

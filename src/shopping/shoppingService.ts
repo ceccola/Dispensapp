@@ -195,7 +195,7 @@ export function confirmShopping(
   if(bought.length === 0) throw new ShoppingServiceError('bought-empty')
   
 	for (const i of bought){
-		if(i.ingredientId.trim() === '' || !Number.isFinite(i.qty) || !(i.qty <= 0)){
+		if(i.ingredientId.trim() === '' || !Number.isFinite(i.qty) || i.qty <= 0){
       throw new ShoppingServiceError('invalid-item')
     }
     totals.set(i.ingredientId, (totals.get(i.ingredientId) ?? 0)+i.qty)

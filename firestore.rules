@@ -109,6 +109,18 @@ service cloud.firestore {
           allow delete: if isMember() && get(/databases/$(database)/documents/groups/$(gId)/shoppingLists/$(listId)).data.status == 'open';
         }
       }
+      match /aliases/{key} {
+        allow read :if isMember(); 
+        allow create, update: if isMember() 
+            && request.resource.data.keys().hasOnly(['ingredientId', 'line'])
+            && request.resource.data.ingredientId is string 
+            && request.resource.data.ingredientId.size() > 0 
+            && request.resource.data.ingredientId.size < 100
+            && request.resource.data.line is string 
+            && request.resource.data.line.size() > 0 
+            && request.resource.data.line.size < 100; 
+        allow delete: if isMember()
+      }
     }
 
     match /catalog/{itemId} {

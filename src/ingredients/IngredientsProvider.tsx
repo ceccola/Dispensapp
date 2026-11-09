@@ -49,7 +49,7 @@ export function IngredientsProvider({groupId, children}:{groupId:string,children
 				return item ?? {name:'Ingrediente sconosciuto',unit:'g', category:'Panetteria', unknown:true}
 			}
 			const list = [...merged].map(([id, info])=>({id, info}))
-			return {status:'ready', get, list }
+			return {status:'ready', get, list, catalog:merged}
 		}
 	}, [catalog, groupIngredients, catalogError, groupError])
 

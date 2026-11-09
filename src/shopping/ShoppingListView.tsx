@@ -1,6 +1,6 @@
 import { useIngredients } from "@/ingredients/useIngredients";
 import { useShoppingList } from "./useShoppingList";
-import { useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Meal } from "@/types/model";
 import { confirmShopping, generateShoppingList } from "./shoppingService";
 import {
@@ -15,9 +15,20 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { ShoppingSkeleton } from "./ShoppingSkeleton";
 import { toast } from "sonner";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
-
-
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { useReceiptFlow } from "@/receipt/useReceiptFlow";
+import { ReceiptReviewScreen } from "@/receipt/ReceiptReviewScreen";
+import { receiptServiceErrorMessage } from "@/receipt/receiptService";
 
 export function ShoppingListView({
   groupId,
@@ -35,12 +46,31 @@ export function ShoppingListView({
   const [invalid, setInvalid] = useState<string[]>([]);
   const [skipped, setSkipped] = useState<Meal[]>([]);
   const [confirming, setConfirming] = useState(false);
-  
+
+  const catalog = useMemo(
+    () =>
+      ingredients.status === "ready"
+        ? new Map(
+            [...ingredients.catalog].map(([i, info]) => [
+              i,
+              { name: info.name, unit: info.unit },
+            ]),
+          )
+        : new Map(),
+    [ingredients],
+  );
+  const receipt = useReceiptFlow(groupId, catalog);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const lastFile = useRef<File | null>(null);
+  function pick(f: File) {
+    ((lastFile.current = f), receipt.start(f));
+  }
+
   async function generate() {
     setGenerating(true);
     setError(null);
-	  setInvalid([])
-	  setSkipped([])
+    setInvalid([]);
+    setSkipped([]);
     try {
       const res = await generateShoppingList(groupId, uid, listId);
       if (res.invalidMealIds.length > 0) setInvalid(res.invalidMealIds);
@@ -57,19 +87,26 @@ export function ShoppingListView({
   }
   function handleConfirm() {
     if (!(shopping.status === "ready")) {
-      return
+      return;
     }
     setConfirming(true);
     setError(null);
-    try{
+    try {
       confirmShopping(groupId, uid, listId, shopping.items)
-      .catch(() => {toast.error('Conferma rifiutata: lista già confermata o permessi insufficienti')})
-      .finally(()=>setConfirming(false))
-    } catch(e){
-      setConfirming(false)
-      setError(e instanceof ShoppingServiceError ? ShoppingServiceErrorMessage(e.code) : 'Errore sconosciuto, riprova')
-      }
-  
+        .catch(() => {
+          toast.error(
+            "Conferma rifiutata: lista già confermata o permessi insufficienti",
+          );
+        })
+        .finally(() => setConfirming(false));
+    } catch (e) {
+      setConfirming(false);
+      setError(
+        e instanceof ShoppingServiceError
+          ? ShoppingServiceErrorMessage(e.code)
+          : "Errore sconosciuto, riprova",
+      );
+    }
   }
   if (shopping.status === "loading" || ingredients.status === "loading")
     return <ShoppingSkeleton />;
@@ -82,7 +119,7 @@ export function ShoppingListView({
   }
   if (shopping.status === "none") {
     return (
-      <div className="flex h-full flex-col items-center justify-center gap-3">
+      <div className="flex h-full flex-col items-center justify-center justify-center gap-3">
         <Button
           className="h-40 w-40 rounded-full text-lg"
           disabled={generating}
@@ -90,7 +127,11 @@ export function ShoppingListView({
         >
           {generating ? "Genero..." : "Genera spesa"}
         </Button>
-        {error && <p role="alert" className="text-destructive">{error}</p>}
+        {error && (
+          <p role="alert" className="text-destructive">
+            {error}
+          </p>
+        )}
       </div>
     );
   }
@@ -98,7 +139,7 @@ export function ShoppingListView({
   if (shopping.status === "ready" && ingredients.status === "ready") {
     const readonly = shopping.list.status === "confirmed";
     const anychecked = shopping.items.some((i) => i.checked);
-    const checkedCount = shopping.items.filter((i)=>i.checked).length
+    const checkedCount = shopping.items.filter((i) => i.checked).length;
     const rows = shopping.items
       .map((i) => ({ ...i, ingredient: ingredients.get(i.id) }))
       .sort((a, b) => {
@@ -108,9 +149,48 @@ export function ShoppingListView({
           b.ingredient?.name ?? "",
         );
       });
+    const st = receipt.state 
+    if(st.status === 'review'){
+      return (
+        <ReceiptReviewScreen
+         groupId={groupId} uid={uid} listId={listId}
+         rows={st.rows} malformed={st.malformed} discardedCount={st.discardedCount}
+         catalog={catalog}
+         listItemsIds={new Set(shopping.items.map((i)=>i.id))}
+         onDone={receipt.cancel} onCancel={receipt.cancel}
+        />
+
+      )
+    }
+    if(st.status === 'reading'){
+      return (
+        <div className="space-y-2 p-3">
+          <p>Leggo lo scontrino...</p>
+          <Button onClick={receipt.cancel}>Annulla</Button>
+        </div>
+      )
+    }
+    if(st.status === 'error'){
+      const message = st.code === 'unknown' ? 'Errore sconosciuto, ritenta' : receiptServiceErrorMessage(st.code)
+      const file = lastFile.current 
+
+      return(
+        <div className="space-y-3 p-3">
+          <p role="alert" className="text-destructive">{message}</p>
+          <div className="flex gap-2">
+            {file && st.code !== 'invalid-image' && (
+              <Button onClick={()=>receipt.start(file)}>Riprova</Button>
+            )}
+            <Button variant='outline' onClick={receipt.cancel}>Chiudi</Button>
+          </div>
+          <p className="text-sm text-muted-foreground">Puoi anche spuntare gli articoli a mano nella lista</p>
+        </div>
+      )
+      
+    }
     return (
       <div className="space-y-2 p-3">
-		<h1 className="font-bold">Lista della spesa</h1>
+        <h1 className="font-bold">Lista della spesa</h1>
         {(invalid.length > 0 || skipped.length > 0) && (
           <div className="flex items-center justify-center flex-col gap-2">
             {invalid.length > 0 && (
@@ -135,13 +215,15 @@ export function ShoppingListView({
             )}
           </div>
         )}
-        {!readonly && <Button
-          variant="outline"
-          disabled={generating || anychecked}
-          onClick={generate}
-        >
-          {anychecked ? 'Togli le spunte per rigenerare' : 'Rigenera'}
-        </Button>}
+        {!readonly && (
+          <Button
+            variant="outline"
+            disabled={generating || anychecked}
+            onClick={generate}
+          >
+            {anychecked ? "Togli le spunte per rigenerare" : "Rigenera"}
+          </Button>
+        )}
         <div className="space-y-1.5 rounded-lg border-1 p-3">
           {rows.length == 0 && <p>Nessun ingrediente da comprare</p>}
           {rows.map((i) => {
@@ -174,15 +256,37 @@ export function ShoppingListView({
                     "transition-colors",
                     readonly && "text-muted-foreground line-through",
                   )}
-                >{`${i.ingredient?.name ?? "Ingrediente sconosciuto"}: ${i.qty} ${i.ingredient?.unit ?? ''}`}</Label>
+                >{`${i.ingredient?.name ?? "Ingrediente sconosciuto"}: ${i.qty} ${i.ingredient?.unit ?? ""}`}</Label>
               </div>
             );
           })}
         </div>
-		{error && <p role="alert">{error}</p>}
+        {error && <p role="alert">{error}</p>}
         {!readonly && (
+          <div className="flex items-center gap-2">
+            <input
+              ref={fileRef}
+              type='file'
+              accept='image/*'
+              
+              hidden 
+              onChange={(e)=>{
+                const f = e.target.files?.[0]
+                e.target.value = ''
+                if(f) pick(f)
+              }}
+            />
+            <Button variant='outline' onClick={()=>fileRef.current?.click()}>
+              Scatta lo scontrino 
+            </Button>
           <AlertDialog>
-            <AlertDialogTrigger render={<Button disabled={confirming || !anychecked}>{confirming ? 'confermando...' : 'Conferma'}</Button>}/>
+            <AlertDialogTrigger
+              render={
+                <Button disabled={confirming || !anychecked}>
+                  {confirming ? "confermando..." : "Conferma"}
+                </Button>
+              }
+            />
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>Confermare la spesa?</AlertDialogTitle>
@@ -192,13 +296,16 @@ export function ShoppingListView({
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Annulla</AlertDialogCancel>
-                <AlertDialogAction onClick={handleConfirm}>Conferma</AlertDialogAction>
+                <AlertDialogAction onClick={handleConfirm}>
+                  Conferma
+                </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+        </div>
         )}
       </div>
     );
   }
-  return null
+  return null;
 }
