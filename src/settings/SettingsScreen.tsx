@@ -1,7 +1,5 @@
 import type { User } from "firebase/auth";
 import { CalendarDays, LogOut, UsersRound, UserRound } from "lucide-react";
-import type { User } from "firebase/auth";
-import { CalendarDays, LogOut, UsersRound, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
