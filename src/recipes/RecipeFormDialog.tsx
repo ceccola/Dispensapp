@@ -101,23 +101,25 @@ export function RecipeFormDialog({groupId, recipe, onClose}:{groupId:string, rec
 							const extraLabel = ingredient.unknown ? 'Ingrediente sconosciuto' : `${ingredient.name} (archiviato)`
 							const inList = selectable.some((it)=>it.id === row.ingredientId)
 							return (
-								<div key={row.key} className="flex items-end gap-2">
-									<div className="flex-1 space-y-1.5">
-										<Label htmlFor={`select-${row.key}`}>Ingrediente</Label>
-										<Combobox 
+								<div key={row.key} className="grid grid-cols-[minmax(0,1fr)_6rem_auto] items-end gap-x-2 gap-y-1.5">
+									<Label htmlFor={`select-${row.key}`} className="col-start-1 row-start-1">Ingrediente</Label>
+									<Label htmlFor={`qty-${row.key}`} className="col-start-2 row-start-1">Quantità {unit && ` (${unit})`}</Label>
+									<div className="col-start-1 row-start-2 min-w-0">
+									<Combobox 
 										 items={[
 											...selectable.map((i)=>i.id), 
 											...(row.ingredientId && inList ? [row.ingredientId] : [])
 										 ]}
 										 value={row.ingredientId || null}
 										 onValueChange={(value)=>updateRow(row.key, {ingredientId:value ?? ''})}
-										 itemToStringLabel={(id)=>selectable.find((item)=>item.id)?.info.name ?? (id === row.ingredientId ? extraLabel : '')}
+										 itemToStringLabel={(id)=>selectable.find((item)=>item.id === id)?.info.name ?? (id === row.ingredientId ? extraLabel : '')}
 										 filter={(id, query)=>{
 											const label = selectable.find((item)=>item.id === id)?.info.name ?? (id === row.ingredientId ? extraLabel : '')
 											return label.toLocaleLowerCase().includes(query.toLocaleLowerCase())
 										 }}
 										>
 											<ComboboxInput
+											className="w-full"
 											id={`select-${row.key}`}
 											placeholder='Cerca un ingrediente'
 											aria-invalid={errorRow === index}
@@ -138,11 +140,8 @@ export function RecipeFormDialog({groupId, recipe, onClose}:{groupId:string, rec
 											</ComboboxContent>							
 										</Combobox>
 									</div>
-									<div className="w-24 space-y-1.5">
-										<Label htmlFor={`qty-${row.key}`}>Quantità {unit && ` (${unit})`}</Label>
-										<Input id={`qty-${row.key}`} inputMode="decimal" value={row.qty} onChange={(e)=>updateRow(row.key, {qty:e.target.value})} aria-invalid={errorRow === index}/>
-									</div>
-									<Button type="button" variant="outline" onClick={()=>deleteRow(row.key)} aria-label="Rimuovi ingrediente">
+									<Input className="col-start-2 row-start-2" id={`qty-${row.key}`} inputMode="decimal" value={row.qty} onChange={(e)=>updateRow(row.key, {qty:e.target.value})} aria-invalid={errorRow === index}/>
+									<Button type="button" variant="outline" className="col-start-3 row-start-2" onClick={()=>deleteRow(row.key)} aria-label="Rimuovi ingrediente">
 										✕
 									</Button>
 								</div>
