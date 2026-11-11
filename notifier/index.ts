@@ -128,3 +128,7 @@ async function main() {
   }
   if (failed > 0) process.exitCode = 1; // il workflow risulta rosso
 }
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
