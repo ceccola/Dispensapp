@@ -33,7 +33,7 @@ function listen(uid: string): void {
 async function registerDevice(uid: string): Promise<void> {
   listen(uid);
   await register(getMessaging(app), {
-    vapidKey: import.meta.env.VITE_VAPID_KEY,
+    vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
     serviceWorkerRegistration: await navigator.serviceWorker.ready,
   });
 }
