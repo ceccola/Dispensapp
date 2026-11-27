@@ -1,5 +1,6 @@
 import type { User } from "firebase/auth";
-import { CalendarDays, LogOut, UsersRound, UserRound } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { CalendarDays, Check, Copy, LogOut, UsersRound, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -11,6 +12,7 @@ import {
 import { useGroup } from "@/groups/useGroup";
 import type { weekDay } from "@/types/model";
 import { NotificationsSettings } from "./NotificationsSettings";
+import { toast } from "sonner";
 
 const weekDayNames: Record<weekDay, string> = {
   0: "Domenica",
@@ -32,8 +34,31 @@ export function SettingsScreen({
   logout: () => void;
 }) {
   const group = useGroup(groupId);
+  const [copied, setCopied] = useState(false);
+  const copiedTimeout = useRef<ReturnType<typeof setTimeout> | null>(null);
   const displayName =
     user.displayName || user.email?.split("@")[0] || "Utente";
+
+  useEffect(
+    () => () => {
+      if (copiedTimeout.current) clearTimeout(copiedTimeout.current);
+    },
+    [],
+  );
+
+  async function copyGroupId() {
+    try {
+      await navigator.clipboard.writeText(groupId);
+      setCopied(true);
+      if (copiedTimeout.current) clearTimeout(copiedTimeout.current);
+      copiedTimeout.current = setTimeout(() => {
+        setCopied(false);
+        copiedTimeout.current = null;
+      }, 2000);
+    } catch {
+      toast.error("Impossibile copiare il codice del gruppo");
+    }
+  }
 
   return (
     <div className="space-y-4 p-4">
@@ -101,9 +126,21 @@ export function SettingsScreen({
               </div>
               <div className="space-y-1">
                 <p className="text-sm text-muted-foreground font-bold">ID del gruppo</p>
-                <p className="select-all break-all rounded-md bg-muted px-3 py-2 font-mono text-sm">
-                  {groupId}
-                </p>
+                <div className="flex items-center gap-2 rounded-md bg-muted px-3 py-2">
+                  <p className="min-w-0 flex-1 select-all break-all font-mono text-sm">
+                    {groupId}
+                  </p>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={copyGroupId}
+                    aria-label={copied ? "Codice copiato" : "Copia codice del gruppo"}
+                  >
+                    {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
+                    {copied ? "Copiato" : "Copia"}
+                  </Button>
+                </div>
               </div>
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <CalendarDays className="size-4" />

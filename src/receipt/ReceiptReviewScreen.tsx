@@ -1,4 +1,4 @@
-import type { UnitMeasures } from "@/types/model";
+import type { ShoppingItem, UnitMeasures } from "@/types/model";
 import { useMemo, useState } from "react";
 import { toBaseUnit, type ReviewRow } from "./review";
 import { confirmReceipt } from "./receiptAI";
@@ -53,7 +53,7 @@ export function ReceiptReviewScreen({
   malformed,
   discardedCount,
   catalog,
-  listItemsIds,
+  listItems,
   onDone,
   onCancel,
 }: {
@@ -64,7 +64,7 @@ export function ReceiptReviewScreen({
   malformed: number;
   discardedCount: number;
   catalog: Map<string, { name: string; unit: UnitMeasures }>;
-  listItemsIds: Set<string>;
+  listItems: ShoppingItem[];
   onDone: () => void;
   onCancel: () => void;
 }) {
@@ -102,7 +102,10 @@ export function ReceiptReviewScreen({
 			Number.isFinite(r.qty) && 
 			r.qty > 0
 	)
-	confirmReceipt(groupId, uid, listId, payload, listItemsIds).catch(()=>toast.error('Conferma rifiutata: lista già confermata o permessi insufficienti')).finally(()=>onDone())
+	confirmReceipt(groupId, uid, listId, payload, listItems)
+		.then(()=>toast.success('Spesa con scontrino registrata'))
+		.catch(()=>toast.error('Conferma rifiutata: lista già confermata o permessi insufficienti'))
+		.finally(()=>onDone())
 	
 	}
 

@@ -13,6 +13,7 @@ import { db } from "@/firebase";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { ShoppingSkeleton } from "./ShoppingSkeleton";
 import { toast } from "sonner";
 import {
@@ -61,9 +62,10 @@ export function ShoppingListView({
   );
   const receipt = useReceiptFlow(groupId, catalog);
   const fileRef = useRef<HTMLInputElement>(null);
-  const lastFile = useRef<File | null>(null);
+  const [lastFile, setLastFile] = useState<File | null>(null);
   function pick(f: File) {
-    ((lastFile.current = f), receipt.start(f));
+    setLastFile(f);
+    receipt.start(f);
   }
 
   async function generate() {
@@ -156,7 +158,7 @@ export function ShoppingListView({
          groupId={groupId} uid={uid} listId={listId}
          rows={st.rows} malformed={st.malformed} discardedCount={st.discardedCount}
          catalog={catalog}
-         listItemsIds={new Set(shopping.items.map((i)=>i.id))}
+         listItems={shopping.items}
          onDone={receipt.cancel} onCancel={receipt.cancel}
         />
 
@@ -164,22 +166,31 @@ export function ShoppingListView({
     }
     if(st.status === 'reading'){
       return (
-        <div className="space-y-2 p-3">
-          <p>Leggo lo scontrino...</p>
+        <div className="space-y-3 p-3" role="status" aria-live="polite" aria-busy="true">
+          <span className="sr-only">Lettura dello scontrino in corso</span>
+          <Skeleton className="h-6 w-40" aria-hidden="true" />
+          {Array.from({ length: 3 }, (_, i) => (
+            <div key={i} className="space-y-3 rounded-lg border p-3" aria-hidden="true">
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="h-4 w-24" />
+              <Skeleton className="h-10 w-full" />
+              <Skeleton className="h-4 w-20" />
+              <Skeleton className="h-10 w-full" />
+            </div>
+          ))}
           <Button onClick={receipt.cancel}>Annulla</Button>
         </div>
       )
     }
     if(st.status === 'error'){
       const message = st.code === 'unknown' ? 'Errore sconosciuto, ritenta' : receiptServiceErrorMessage(st.code)
-      const file = lastFile.current 
 
       return(
         <div className="space-y-3 p-3">
           <p role="alert" className="text-destructive">{message}</p>
           <div className="flex gap-2">
-            {file && st.code !== 'invalid-image' && (
-              <Button onClick={()=>receipt.start(file)}>Riprova</Button>
+            {lastFile && st.code !== 'invalid-image' && (
+              <Button onClick={()=>receipt.start(lastFile)}>Riprova</Button>
             )}
             <Button variant='outline' onClick={receipt.cancel}>Chiudi</Button>
           </div>

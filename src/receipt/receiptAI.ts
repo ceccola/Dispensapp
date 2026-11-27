@@ -4,7 +4,7 @@ import { resizeImage } from "./resizeImage";
 import { fileToGenerativePart } from "./fileToGenerativePart";
 import { normalizeLine, parseModelRows, type ModelRow } from "./review";
 import { ReceiptError } from "./receiptService";
-import { boughtFromShopping, ShoppingServiceError, type BoughtItem } from "@/shopping/computeShopping";
+import { boughtFromShopping, shouldCloseShoppingListAfterReceipt, ShoppingServiceError, type BoughtItem } from "@/shopping/computeShopping";
 import { doc, increment, serverTimestamp, writeBatch } from "firebase/firestore";
 import type { ShoppingItem } from "@/types/model";
 
@@ -95,7 +95,8 @@ export function commitBought(
 	groupId:string, uid:string, listId:string, 
 	bought:BoughtItem[],
 	toCheck:string[], //Id delle righe della liste da spuntare
-	aliasWrites:AliasWrite[] 
+	aliasWrites:AliasWrite[],
+	confirmList = true,
 ):Promise<void>{
 	if(bought.length === 0) throw new ShoppingServiceError('bought-empty')
 	const totals = new Map<string, number>()
@@ -105,7 +106,7 @@ export function commitBought(
 	}
 	totals.set(i.ingredientId, (totals.get(i.ingredientId) ?? 0)+i.qty)
 	}
-	if(totals.size + toCheck.length + aliasWrites.length + 1 > 500){
+	if(totals.size + toCheck.length + aliasWrites.length + Number(confirmList) > 500){
 		throw new ShoppingServiceError('too-many-items');
 	}
 	const batch = writeBatch(db)
@@ -128,10 +129,12 @@ export function commitBought(
 			{line: w.line, ingredientId:w.ingredientId}
 		)
 	}
-	batch.update(
-		doc(db, 'groups', groupId, 'shoppingLists', listId), 
-		{status:'confirmed', confirmedBy:uid, confirmedAt:serverTimestamp()}
-	)
+	if(confirmList){
+		batch.update(
+			doc(db, 'groups', groupId, 'shoppingLists', listId),
+			{status:'confirmed', confirmedBy:uid, confirmedAt:serverTimestamp()}
+		)
+	}
 
 	return batch.commit()
 }
@@ -149,10 +152,12 @@ export async function sha256Hex(text:string):Promise<string>{
 export async function confirmReceipt(
 	groupId:string, uid:string, listId:string, 
 	rows:{ingredientId:string, qty:number, line:string, chosenByUser:boolean}[], 
-	listItemIds:Set<string>
+	listItems:ShoppingItem[]
 ):Promise<void>{
 	const bought:BoughtItem[] = rows.map((r)=>({ingredientId:r.ingredientId, qty:r.qty}))
-	const toCheck:string[] = [...new Set(bought.filter((i)=>listItemIds.has(i.ingredientId)).map((i)=>i.ingredientId))]
+	const listItemIds = new Set(listItems.map((item)=>item.id))
+	const toCheck = [...new Set(bought.filter((i)=>listItemIds.has(i.ingredientId)).map((i)=>i.ingredientId))]
+	const listIsComplete = shouldCloseShoppingListAfterReceipt(listItems, new Set(bought.map((item)=>item.ingredientId)))
 	const chosen = rows.filter((r)=>r.chosenByUser)
 	const aliases:AliasWrite[] = []
 	for(const r of chosen){
@@ -160,5 +165,5 @@ export async function confirmReceipt(
 		const key = await sha256Hex(normalized)
 		aliases.push({key, ingredientId:r.ingredientId,line:normalized})
 	}	
-	return commitBought(groupId, uid, listId, bought, toCheck, aliases)
+	return commitBought(groupId, uid, listId, bought, toCheck, aliases, listIsComplete)
 }

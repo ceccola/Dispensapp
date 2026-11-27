@@ -124,10 +124,10 @@ service cloud.firestore {
             && request.resource.data.keys().hasOnly(['ingredientId', 'line'])
             && request.resource.data.ingredientId is string 
             && request.resource.data.ingredientId.size() > 0 
-            && request.resource.data.ingredientId.size < 100
+            && request.resource.data.ingredientId.size() < 100
             && request.resource.data.line is string 
             && request.resource.data.line.size() > 0 
-            && request.resource.data.line.size < 100; 
+            && request.resource.data.line.size() < 100;
           allow delete: if isMember()
         }
       }

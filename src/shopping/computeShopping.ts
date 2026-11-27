@@ -126,3 +126,8 @@ export function boughtFromShopping(items:ShoppingItem[]):BoughtItem[]{
   }
   return result 
 }
+
+export function shouldCloseShoppingListAfterReceipt(items:ShoppingItem[], receiptItemIds:Set<string>):boolean{
+  const matchedIds = new Set(items.filter((item)=>receiptItemIds.has(item.id)).map((item)=>item.id))
+  return matchedIds.size > 0 && items.length > 0 && items.every((item)=>item.checked || matchedIds.has(item.id))
+}
