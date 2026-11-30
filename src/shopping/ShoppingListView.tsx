@@ -54,7 +54,7 @@ export function ShoppingListView({
         ? new Map(
             [...ingredients.catalog].map(([i, info]) => [
               i,
-              { name: info.name, unit: info.unit },
+              { name: info.name, unit: info.unit, typicalPack: info.typicalPack },
             ]),
           )
         : new Map(),

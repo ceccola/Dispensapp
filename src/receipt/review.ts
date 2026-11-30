@@ -2,12 +2,19 @@ import type { UnitMeasures } from "@/types/model"
 
 export type ModelRow = {
 	id:string | null, name:string|null, qty:number | null,
-	unit:UnitMeasures|null, line:string, isFood:boolean
+	unit:string|null, qtyEstimated:boolean, line:string, isFood:boolean
+}
+
+export type ReceiptCatalogItem = {
+	id:string;
+	name:string;
+	unit:UnitMeasures;
+	typicalPack?:number;
 }
 
 export type ReviewRow = 
-	| {kind:'matched',line:string, ingredientId:string, qty:number|null, source:'alias'|'model', printed:{qty:number | null, unit:UnitMeasures | null}}
-	| {kind:'unknown', line:string, printed:{qty:number | null, unit:UnitMeasures | null}}
+	| {kind:'matched',line:string, ingredientId:string, qty:number|null, source:'alias'|'model', estimated:boolean, printed:{qty:number | null, unit:string | null}}
+	| {kind:'unknown', line:string, estimated:boolean, printed:{qty:number | null, unit:string | null}}
 
 export type Review = {rows:ReviewRow[], discardedCount:number}
 const TAIL = /\s+(?:\d{1,2}[.,]\d{2}\s*%\s+)?\d+[.,]\d{2}\s*€?\s*$/
@@ -40,9 +47,20 @@ export function toBaseUnit(qty:number|null,unit:string|null, base:UnitMeasures):
 	}
 	return Math.round(qty * entry.factor * 1e6)/1e6
 }
+export function applyTypicalPackFallback(rows:ModelRow[], catalog:ReceiptCatalogItem[]):ModelRow[]{
+	const catalogById = new Map(catalog.map((item)=>[item.id, item]))
+	return rows.map((row)=>{
+		if(row.qty !== null || row.id === null) return row
+		const item = catalogById.get(row.id)
+		if(!item || item.typicalPack === undefined || !Number.isFinite(item.typicalPack) || item.typicalPack <= 0){
+			return row
+		}
+		return {...row, qty:item.typicalPack, unit:item.unit, qtyEstimated:true}
+	})
+}
 export function buildReview(
 	rows:ModelRow[], 
-	catalog:Map<string, {unit:UnitMeasures}>, 
+	catalog:Map<string, {unit:UnitMeasures, typicalPack?:number}>, 
 	aliases:Map<string, string>
 ):Review{
 	const review:Review = {rows:[], discardedCount:0}
@@ -54,29 +72,38 @@ export function buildReview(
 		const aliasId =aliases.get( normalizeLine(r.line))
 		const qty= r.qty!==null && Number.isFinite(r.qty)&& r.qty > 0 ?r.qty:null
 		
-		const printed = {qty, unit:r.unit}
 		const aliasIng = aliasId !== undefined ? catalog.get(aliasId) : undefined
 		const modelIng = r.id !== null? catalog.get(r.id) : undefined
 
 		if(aliasId !== undefined && aliasIng !== undefined){
+			const estimatedQty = aliasIng.typicalPack
 			review.rows.push({
 				kind:'matched', line:r.line, ingredientId:aliasId, source:'alias', 
-				qty:toBaseUnit(r.qty, r.unit, aliasIng.unit), printed
+				qty:r.qtyEstimated
+					? (estimatedQty !== undefined && Number.isFinite(estimatedQty) && estimatedQty > 0 ? estimatedQty : null)
+					: toBaseUnit(r.qty, r.unit, aliasIng.unit),
+				estimated:r.qtyEstimated,
+				printed:{qty:r.qtyEstimated ? null : qty, unit:r.qtyEstimated ? null : r.unit}
 			})
 			continue
 		}
 		if(r.id && modelIng !== undefined){
 			review.rows.push({
 				kind:'matched', line:r.line, ingredientId:r.id, source:'model', 
-				qty:toBaseUnit(r.qty, r.unit, modelIng.unit), printed
+				qty:toBaseUnit(r.qty, r.unit, modelIng.unit), estimated:r.qtyEstimated,
+				printed:{qty:r.qtyEstimated ? null : qty, unit:r.qtyEstimated ? null : r.unit}
 			})
 			continue
 		}
-		review.rows.push({kind:'unknown', line:r.line, printed})
+		review.rows.push({
+			kind:'unknown', line:r.line, estimated:r.qtyEstimated,
+			printed:{qty:r.qtyEstimated ? null : qty, unit:r.qtyEstimated ? null : r.unit}
+		})
 	}
 	return review
 }
-function hasExpectedProps(e:unknown): e is ModelRow{
+type ParsedModelRow = Omit<ModelRow, 'qtyEstimated'> & {qtyEstimated?:boolean};
+function hasExpectedProps(e:unknown): e is ParsedModelRow{
 	return (
 		e instanceof Object &&
 		'line' in e && typeof e.line === 'string' && normalizeLine(e.line) !== '' && 
@@ -84,6 +111,7 @@ function hasExpectedProps(e:unknown): e is ModelRow{
 		'name' in e && (typeof e.name === 'string' || e.name === null) && 
 		'unit' in e && (typeof e.unit === 'string' || e.unit === null) && 
 		'qty' in e && (Number.isFinite(e.qty) || e.qty === null) && 
+		(!('qtyEstimated' in e) || typeof e.qtyEstimated === 'boolean') &&
 		'isFood' in e && typeof e.isFood === 'boolean'
 
 	)
@@ -97,7 +125,7 @@ export function parseModelRows(data:unknown):{rows:ModelRow[], malformed:number}
 			malformed++
 			continue
 		}
-		rows.push(e)
+		rows.push({...e, qtyEstimated:e.qtyEstimated ?? false})
 	}
 	return {rows, malformed}
 }

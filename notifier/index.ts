@@ -6,15 +6,15 @@ import type { Slot } from "./slots";
 import { getMessaging } from "firebase-admin/messaging";
 import type { DocumentReference } from "firebase-admin/firestore";
 
-const APP_URL = 'https://dispensapp-5cfb9.web.app'
 const MESSAGES:Record<Slot, {title:string, body:string}>={
 	pranzo: {title:'Pranzo', body:'Conferma cosa avete mangiato'},
 	cena: {title:'Cena', body:'Conferma cosa avete mangiato'},
 	spesa: {title:'Spesa', body:'Entra in app per la lista'},
 }
 const STALE_CODES = new Set(["messaging/registration-token-not-registered"]);
-type Device = {fid:string, ref: DocumentReference}
 
+
+type Device = {fid:string, ref: DocumentReference} 
 async function devicesOfGroup(groupId: string): Promise<Device[]> {
   const users = await db.collection("users").where("groupId", "==", groupId).get();
   const devices: Device[] = [];
@@ -105,6 +105,8 @@ const SLOTS: Slot[] = ["pranzo", "cena", "spesa"];
 
 async function main() {
   const now = new Date();
+
+  //Forced per test run del workflow
   const forced = process.env.FORCE_SLOT || undefined; // "" → undefined
   if (forced !== undefined && !SLOTS.includes(forced as Slot)) {
     throw new Error(`FORCE_SLOT non valido: ${forced}`);

@@ -2,7 +2,7 @@ import { getAI, getGenerativeModel, GoogleAIBackend, SchemaType} from "firebase/
 import { app, db } from "@/firebase";
 import { resizeImage } from "./resizeImage";
 import { fileToGenerativePart } from "./fileToGenerativePart";
-import { normalizeLine, parseModelRows, type ModelRow } from "./review";
+import { applyTypicalPackFallback, normalizeLine, parseModelRows, type ModelRow, type ReceiptCatalogItem } from "./review";
 import { ReceiptError } from "./receiptService";
 import { boughtFromShopping, shouldCloseShoppingListAfterReceipt, ShoppingServiceError, type BoughtItem } from "@/shopping/computeShopping";
 import { doc, increment, serverTimestamp, writeBatch } from "firebase/firestore";
@@ -15,12 +15,13 @@ export const schema = {
     properties: {
       id:{type: SchemaType.STRING, nullable:true, description:"Id dell'oggetto secondo il catalogo passato, null se non c'è nel catalogo"},
       name: {type: SchemaType.STRING, description:"Nome semplice dell'oggetto senza marche o attributi"},
-      qty: {type: SchemaType.NUMBER, nullable:true, description: "Quantità acquistata se deducibile dallo scontrino, null se non è leggibile"}, 
-      unit: {type: SchemaType.STRING, nullable:true, description: "Unità di misura con cui si quantifica l'oggetto, null se non è leggibile"},
+      qty: {type: SchemaType.NUMBER, nullable:true, description: "Quantità acquistata nell'unità dell'ingrediente del catalogo quando id è valorizzato; altrimenti quantità letta"},
+      unit: {type: SchemaType.STRING, nullable:true, description: "Unità di qty: unità dell'ingrediente del catalogo quando id è valorizzato; altrimenti unità letta"},
+      qtyEstimated: {type: SchemaType.BOOLEAN, description:"true se qty deriva da typicalPack invece che da una quantità leggibile sullo scontrino"},
       line: {type: SchemaType.STRING, description:"Linea dello scontrino corrispondente all'oggetto, riportata così come sta scritta sullo scontrino"},
       isFood: {type: SchemaType.BOOLEAN, description:"true se l'oggetto appartiene alla categoria del cibo, false altrimenti"}
     },
-    required: ["id", "name", "qty", "unit", "line", "isFood"],
+    required: ["id", "name", "qty", "unit", "qtyEstimated", "line", "isFood"],
   }
 }
 // Initialize the Gemini Developer API backend service.
@@ -39,18 +40,25 @@ export type ReceiptReading = {
 	raw:string //Risposta grezza
 }
 
-export function buildPrompt(catalog:{id:string, name:string}[]){
-	return `Leggi il catalogo ${JSON.stringify(catalog)} e lo scontrino e restituisci un array di oggetti così come specificato nello 
-    schema a te passato, nota bene che il campo ID deve avere il valore corrispondente a quello del catalogo se l'oggetto è contenuto 
-    in esso, null altrimenti o in caso di ambiguità. Nota anche che in alcuni scontrini la quantità acquistata di alcuni prodotti 
-    può comparire nella riga subito prima della voce relativa, non sempre nella riga successiva alla voce del prodotto. 
-    Includi tutte le righe tranne quelle relative a sconti, totale, sacchetti e carte fedeltà.`
+export function buildPrompt(catalog:ReceiptCatalogItem[]){
+	//Accorpa il catalogo serializzato al prompt per l'IA
+	return `Leggi il catalogo ${JSON.stringify(catalog)} e lo scontrino e restituisci un array conforme allo schema.
+Per ogni riga alimentare:
+- Imposta id solo se l'abbinamento a un elemento del catalogo è sicuro; usa null se l'elemento non è presente o è ambiguo.
+- Se id corrisponde a un elemento del catalogo, restituisci qty nell'unità unit indicata da quell'elemento. Converti le quantità dello scontrino (per esempio 1,5 kg in 1500 g, 0,75 l in 750 ml) e calcola la quantità totale acquistata quando sono indicate più confezioni.
+- Se id è null, restituisci la quantità e l'unità leggibili senza inventare conversioni.
+- Cerca la quantità anche nella riga immediatamente precedente o successiva alla descrizione del prodotto.
+- Se la quantità non è leggibile, usa typicalPack soltanto quando id identifica con sicurezza un elemento del catalogo e typicalPack è presente e positivo. Imposta qty a typicalPack, unit all'unità del catalogo e qtyEstimated a true.
+- Se usi una quantità letta o calcolata dallo scontrino, imposta qtyEstimated a false. Se non puoi determinare una quantità e non esiste un typicalPack applicabile, imposta qty e unit a null e qtyEstimated a false.
+Escludi sconti, totale, sacchetti e carte fedeltà.`
 }
+
 export async function readReceipt(
 	file:File, 
-	catalog:{id:string, name:string}[]
+	catalog:ReceiptCatalogItem[]
 ):Promise<ReceiptReading>{
 	if(!navigator.onLine) throw new ReceiptError('offline')
+	//Costruisce
 	const prompt = buildPrompt(catalog)
     let imagePart
 	try {
@@ -82,7 +90,7 @@ export async function readReceipt(
 	const parsed = parseModelRows(data)
 	if(parsed === null) throw new ReceiptError('invalid-response')
 	return ({
-		rows:parsed.rows, 
+		rows:applyTypicalPackFallback(parsed.rows, catalog),
 		malformed:parsed.malformed, 
 		ms, 
 		tokens:{input:usage?.promptTokenCount, output:usage?.candidatesTokenCount, total:usage?.totalTokenCount},

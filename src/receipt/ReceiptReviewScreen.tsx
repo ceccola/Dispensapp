@@ -3,6 +3,7 @@ import { useMemo, useState } from "react";
 import { toBaseUnit, type ReviewRow } from "./review";
 import { confirmReceipt } from "./receiptAI";
 import { toast } from "sonner";
+import { receiptConfirmationErrorMessage } from "./receiptService";
 import { Label } from "@/components/ui/label";
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from "@/components/ui/combobox";
 import { Button } from "@/components/ui/button";
@@ -16,6 +17,7 @@ type EditRow = {
   line: string;
   ingredientId: string | null; //null ==> da scegliere
   qty: number | null; //Quantità nell'unità base dell'ingrediente
+  estimated: boolean;
   printed: { qty: number | null; unit: string | null };
   chosenByUser: boolean;
   removed: boolean;
@@ -28,6 +30,7 @@ function toEditRows(rows: ReviewRow[]): EditRow[] {
         line: r.line,
         ingredientId: r.ingredientId,
         qty: r.qty,
+        estimated: r.estimated,
         printed: r.printed,
         chosenByUser: false, //È stato scelto dall'app
         removed: false,
@@ -38,6 +41,7 @@ function toEditRows(rows: ReviewRow[]): EditRow[] {
         line: r.line,
         ingredientId: null, //Da scegliere
         qty: null,
+        estimated: r.estimated,
         printed: r.printed,
         chosenByUser: false,
         removed: false,
@@ -63,12 +67,14 @@ export function ReceiptReviewScreen({
   rows: ReviewRow[];
   malformed: number;
   discardedCount: number;
-  catalog: Map<string, { name: string; unit: UnitMeasures }>;
+  catalog: Map<string, { name: string; unit: UnitMeasures; typicalPack?:number }>;
   listItems: ShoppingItem[];
   onDone: () => void;
   onCancel: () => void;
 }) {
   const [edit, setEdit] = useState<EditRow[]>(() => toEditRows(rows));
+  const [saving, setSaving] = useState(false);
+  const [confirmationError, setConfirmationError] = useState<string | null>(null);
 
   const ids = useMemo(
 	()=>[...catalog].sort(([,a], [,b])=>a.name.localeCompare(b.name)).map(([id])=>id),
@@ -81,19 +87,26 @@ export function ReceiptReviewScreen({
   const canConfirm = valid.length > 0 && valid.length === active.length
   
   function updateRow(key:number, patch:Partial<EditRow>){
+	setConfirmationError(null)
 	setEdit((prev)=>prev.map((r)=>(r.key === key?{...r, ...patch}:r)))
   }
   function changeIngredient(key:number, id:string){
 	const row = edit.find((r)=>r.key === key)
 	const ing = catalog.get(id)
 	if(!row || !ing) return 
-	updateRow(key, {ingredientId:id, chosenByUser:true, qty: toBaseUnit(row.printed.qty, row.printed.unit, ing.unit)})
+	const qty = row.estimated
+		? (ing.typicalPack !== undefined && Number.isFinite(ing.typicalPack) && ing.typicalPack > 0
+			? ing.typicalPack
+			: null)
+		: toBaseUnit(row.printed.qty, row.printed.unit, ing.unit)
+	updateRow(key, {ingredientId:id, chosenByUser:true, qty})
   }
   function changeQty(key:number, n:string){
 	const newQty = Number(n)
-	updateRow(key, {qty: n.trim() !== '' && Number.isFinite(newQty) && newQty>0 ? newQty : null})
+	updateRow(key, {qty: n.trim() !== '' && Number.isFinite(newQty) && newQty>0 ? newQty : null, estimated:false})
   }
-  function handleConfirm(){
+  async function handleConfirm(){
+	if(saving || !canConfirm) return
 	const payload = valid.filter(
 		(r):r is EditRow & {ingredientId:string, qty:number} =>
 			!r.removed && 
@@ -102,12 +115,18 @@ export function ReceiptReviewScreen({
 			Number.isFinite(r.qty) && 
 			r.qty > 0
 	)
-	confirmReceipt(groupId, uid, listId, payload, listItems)
-		.then(()=>toast.success('Spesa con scontrino registrata'))
-		.catch(()=>toast.error('Conferma rifiutata: lista già confermata o permessi insufficienti'))
-		.finally(()=>onDone())
-	
+	setSaving(true)
+	setConfirmationError(null)
+	try {
+	await confirmReceipt(groupId, uid, listId, payload, listItems)
+	} catch(e) {
+	setConfirmationError(receiptConfirmationErrorMessage(e))
+	setSaving(false)
+	return
 	}
+	toast.success('Spesa con scontrino registrata')
+	onDone()
+  }
 
 	return (
 		<div className="space-y-3 p-3">
@@ -124,6 +143,7 @@ export function ReceiptReviewScreen({
 
 						<Label htmlFor={`select-${r.key}`}>Ingrediente</Label>
 						<Combobox 
+						  disabled={saving}
 						  items={ids}
 						  value={r.ingredientId}
 						  onValueChange={(value)=>{if(value !== null) changeIngredient(r.key, value)}}
@@ -143,23 +163,28 @@ export function ReceiptReviewScreen({
 							<Input 
 							id={`qty-${r.key}`} 
 							key={`${r.key}-${r.ingredientId}`} 
+							disabled={saving}
 							type="number" step='any' min='0' inputMode="decimal"
 							placeholder="Inserisci la quantità" 
 							defaultValue={r.qty ?? ''}
 							aria-invalid={r.qty === null}
 							onChange={(e)=>changeQty(r.key, e.target.value)}
 							/>
-							{(r.qty === null && r.printed.qty !== null) && <p>{`Stampato: ${r.printed.qty} ${r.printed.unit}`}</p>}
-							<Button variant="outline" onClick={()=>updateRow(r.key, {removed:true})}>Elimina</Button>
+							{r.estimated && r.qty !== null && <p className="text-sm text-muted-foreground">Stima da confezione tipica: {r.qty} {unit}</p>}
+							{(r.qty === null && r.printed.qty !== null) && <p>{`Stampato: ${r.printed.qty}${r.printed.unit ? ` ${r.printed.unit}` : ''}`}</p>}
+							<Button variant="outline" disabled={saving} onClick={()=>updateRow(r.key, {removed:true})}>Elimina</Button>
 						</div>
 					</div>
 				)
 			})}
 			<div className="flex gap-2">
 				{(active.length > valid.length) && <p role="alert">{active.length-valid.length === 1 ? '1 riga ' : `${active.length-valid.length} righe`} da completare: scegli l'ingrediente e la quantità oppure eliminale</p>}
-				<Button variant='outline' onClick={onCancel}>Annulla</Button>
-				<Button disabled={!canConfirm} onClick={handleConfirm}>Conferma spesa</Button>
+				<Button variant='outline' disabled={saving} onClick={onCancel}>Annulla</Button>
+				<Button disabled={!canConfirm || saving} onClick={handleConfirm}>
+					{saving ? 'Registrazione…' : 'Conferma spesa'}
+				</Button>
 			</div>
+			{confirmationError && <p role="alert" className="text-sm text-destructive">{confirmationError}</p>}
 		</div>
 	)
 }

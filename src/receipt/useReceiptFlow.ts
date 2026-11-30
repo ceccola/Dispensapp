@@ -11,7 +11,7 @@ type ReceiptState =
 	| {status:'review', rows:ReviewRow[], discardedCount:number, malformed:number}
 	| {status:'error', code:ReceiptErrorCode | 'unknown'}
 
-export function useReceiptFlow(groupId:string, catalog:Map<string, {name:string, unit:UnitMeasures}>){
+export function useReceiptFlow(groupId:string, catalog:Map<string, {name:string, unit:UnitMeasures, typicalPack?:number}>){
 	const [state, setState] = useState<ReceiptState>({status:'idle'})
 	const requestId = useRef(0) //Per l'annullamento 
 
@@ -19,7 +19,7 @@ export function useReceiptFlow(groupId:string, catalog:Map<string, {name:string,
 	async function start(file:File){
 		const id = ++requestId.current
 		setState({status:'reading'})
-		const catalogForPrompt = [...catalog].map(([id,i])=>({id, name:i.name}))
+		const catalogForPrompt = [...catalog].map(([id,i])=>({id, name:i.name, unit:i.unit, typicalPack:i.typicalPack}))
 		try {
 			const [reading, aliases] = await Promise.all([readReceipt(file, catalogForPrompt), loadAliases(groupId)])
 			if(id !== requestId.current) return //La richiesta è stata annullata 
