@@ -1,7 +1,10 @@
 export async function resizeImage(file: File, maxSide = 1500): Promise<File> {
+  //Ridimensiona l'immagine ad un massimo di 1500 px sul lato lungo
+
   const bitmap = await createImageBitmap(file);
 
   try {
+    //Fattore con cui scalare l'immagine
     const scale = Math.min(1, maxSide / Math.max(bitmap.width, bitmap.height));
 
     if (scale === 1) return file;
@@ -13,7 +16,7 @@ export async function resizeImage(file: File, maxSide = 1500): Promise<File> {
     const context = canvas.getContext("2d");
     if (!context) throw new Error("Impossibile ridimensionare l'immagine");
 
-    // Lo sfondo bianco evita aree nere nel passaggio a JPEG.
+    //Lo sfondo bianco evita aree nere nel passaggio a JPEG.
     context.fillStyle = "#fff";
     context.fillRect(0, 0, canvas.width, canvas.height);
     context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);

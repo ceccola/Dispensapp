@@ -1,4 +1,5 @@
 export async function fileToGenerativePart(file: File) {
+  //Converte un file in dati accorpabili alla richiesta al modello 
   const data = new Promise<string>((resolve, reject) => {
 	const reader = new FileReader();
 	reader.onload = () => {

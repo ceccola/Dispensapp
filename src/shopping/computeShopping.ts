@@ -128,6 +128,8 @@ export function boughtFromShopping(items:ShoppingItem[]):BoughtItem[]{
 }
 
 export function shouldCloseShoppingListAfterReceipt(items:ShoppingItem[], receiptItemIds:Set<string>):boolean{
+  //Elementi da comprare nello scontrino 
   const matchedIds = new Set(items.filter((item)=>receiptItemIds.has(item.id)).map((item)=>item.id))
+  //Se ogni elemento della lista è già spuntato o è presente nello scontrino può essere chiusa
   return matchedIds.size > 0 && items.length > 0 && items.every((item)=>item.checked || matchedIds.has(item.id))
 }

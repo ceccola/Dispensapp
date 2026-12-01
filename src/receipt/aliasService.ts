@@ -3,6 +3,7 @@ import { collection, getDocs } from "firebase/firestore";
 
 
 export async function loadAliases (groupId:string):Promise<Map<string, string>>{
+	//Carica gli alias del gruppo da firestore
 	let snapshot = null
 	try {
 		snapshot = await getDocs(collection(db, 'groups', groupId, 'aliases'))
@@ -11,6 +12,7 @@ export async function loadAliases (groupId:string):Promise<Map<string, string>>{
 	}
 	if(snapshot === null) return new Map()
 		
+	//Costruisce una mappa linea scontrino -> id ingrediente
 	const aliases:Map<string, string> = new Map()
 	for(const d of snapshot.docs){
 		const {line, ingredientId} = d.data()	

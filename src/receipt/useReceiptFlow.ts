@@ -13,7 +13,7 @@ type ReceiptState =
 
 export function useReceiptFlow(groupId:string, catalog:Map<string, {name:string, unit:UnitMeasures, typicalPack?:number}>){
 	const [state, setState] = useState<ReceiptState>({status:'idle'})
-	const requestId = useRef(0) //Per l'annullamento 
+	const requestId = useRef(0) //Id della lettura dello scontrino
 
 	useEffect(()=>()=>{requestId.current++}, [])
 	async function start(file:File){

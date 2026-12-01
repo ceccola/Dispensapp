@@ -9,19 +9,17 @@ import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
-
-
-
 type EditRow = {
   key: number; //Indice della lista iniziale
-  line: string;
-  ingredientId: string | null; //null ==> da scegliere
+  line: string; //Linea dello scontrino
+  ingredientId: string | null; //null -> da scegliere
   qty: number | null; //Quantità nell'unità base dell'ingrediente
   estimated: boolean;
   printed: { qty: number | null; unit: string | null };
   chosenByUser: boolean;
   removed: boolean;
 };
+
 function toEditRows(rows: ReviewRow[]): EditRow[] {
   return rows.map((r, i) => {
     if (r.kind === "matched") {
