@@ -1,6 +1,6 @@
 import { initializeApp, cert } from "firebase-admin/app";
 import { getFirestore } from "firebase-admin/firestore";
-import { slotForNow } from "./slots";
+import { romeParts, slotForNow } from "./slots";
 import { mealIdFor, shouldNotify, type GroupInfo } from "./decide";
 import type { Slot } from "./slots";
 import { getMessaging } from "firebase-admin/messaging";
@@ -15,6 +15,14 @@ const STALE_CODES = new Set(["messaging/registration-token-not-registered"]);
 
 
 type Device = {fid:string, ref: DocumentReference} 
+type GroupResult = {
+  devices: number;
+  acceptedByFcm: number;
+  rejectedByFcm: number;
+  staleRemoved: number;
+  withoutDevices: boolean;
+}
+
 async function devicesOfGroup(groupId: string): Promise<Device[]> {
   const users = await db.collection("users").where("groupId", "==", groupId).get();
   const devices: Device[] = [];
@@ -67,22 +75,31 @@ function chunk<T>(arr: T[], size: number): T[][] {
   return out;
 }
 
-async function notifyGroup(groupId: string, slot: Slot): Promise<void> {
+async function notifyGroup(groupId: string, slot: Slot): Promise<GroupResult> {
   const devices = await devicesOfGroup(groupId);
   if (devices.length === 0) {
-    console.log(`${groupId}: nessun dispositivo`);
-    return;
+    console.log(`${groupId}: nessun dispositivo registrato`);
+    return { devices: 0, acceptedByFcm: 0, rejectedByFcm: 0, staleRemoved: 0, withoutDevices: true };
   }
   if (process.env.DRY_RUN) {
     console.log(`[dry-run] ${groupId}: ${devices.length} dispositivi`);
-    return;
+    return { devices: devices.length, acceptedByFcm: 0, rejectedByFcm: 0, staleRemoved: 0, withoutDevices: false };
   }
+  const result: GroupResult = {
+    devices: devices.length,
+    acceptedByFcm: 0,
+    rejectedByFcm: 0,
+    staleRemoved: 0,
+    withoutDevices: false,
+  };
   for (const part of chunk(devices, 500)) {
     const res = await getMessaging().sendEachForMulticast({
       fids: part.map((d) => d.fid),
       notification: MESSAGES[slot],
       webpush: { headers: { TTL: "7200" } }, // un promemoria vecchio di ore non serve
     });
+    result.acceptedByFcm += res.successCount;
+    result.rejectedByFcm += res.failureCount;
     const stale: DocumentReference[] = [];
     res.responses.forEach((r, i) => {
       if (r.success) return;
@@ -91,8 +108,10 @@ async function notifyGroup(groupId: string, slot: Slot): Promise<void> {
       if (STALE_CODES.has(code)) stale.push(part[i].ref);
     });
     await Promise.all(stale.map((ref) => ref.delete()));
-    console.log(`${groupId}: ${res.successCount} inviate, ${res.failureCount} fallite, ${stale.length} rimossi`);
+    result.staleRemoved += stale.length;
+    console.log(`${groupId}: Firebase ha accettato ${res.successCount}, rifiutato ${res.failureCount}; ${stale.length} token obsoleti rimossi`);
   }
+  return result;
 }
 
 const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
@@ -113,22 +132,40 @@ async function main() {
   }
   const slot = (forced as Slot | undefined) ?? slotForNow(now);
   if (slot === null) {
-    console.log("nessuno slot");
+    const { date, hour, minute } = romeParts(now);
+    console.log(`[skip] Nessuno slot automatico nella finestra di recupero; ora Europe/Rome ${date} ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}; nessun invio tentato.`);
     return;
   }
 
   const ids = await groupsToNotify(slot, now);
-  console.log(slot, ids);
-  let failed = 0;
+  const summary = {
+    source: forced === undefined ? "automatic" : "forced",
+    slot,
+    groupsSelected: ids.length,
+    devicesFound: 0,
+    acceptedByFcm: 0,
+    rejectedByFcm: 0,
+    groupsWithoutDevices: 0,
+    staleTokensRemoved: 0,
+    groupsWithErrors: 0,
+    dryRun: Boolean(process.env.DRY_RUN),
+  };
+  console.log("[start]", JSON.stringify(summary));
   for (const id of ids) {
     try {
-      await notifyGroup(id, slot);
+      const result = await notifyGroup(id, slot);
+      summary.devicesFound += result.devices;
+      summary.acceptedByFcm += result.acceptedByFcm;
+      summary.rejectedByFcm += result.rejectedByFcm;
+      summary.staleTokensRemoved += result.staleRemoved;
+      if (result.withoutDevices) summary.groupsWithoutDevices++;
     } catch (e) {
-      failed++;
+      summary.groupsWithErrors++;
       console.error(`${id}:`, e);
     }
   }
-  if (failed > 0) process.exitCode = 1; // il workflow risulta rosso
+  console.log("[summary]", JSON.stringify(summary));
+  if (summary.groupsWithErrors > 0) process.exitCode = 1; // il workflow risulta rosso
 }
 main().catch((e) => {
   console.error(e);
