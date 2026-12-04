@@ -94,6 +94,14 @@ npm run build
 npm run lint
 ```
 
+Per eseguire i test locali del notifier (slot e finestra di recupero):
+
+```sh
+npm run test:notifier
+```
+
+Il comando non avvia workflow GitHub e non invia notifiche.
+
 La build di produzione viene scritta in `dist/`. Per provarla localmente:
 
 ```sh

@@ -11,6 +11,7 @@ const MESSAGES:Record<Slot, {title:string, body:string}>={
 	cena: {title:'Cena', body:'Conferma cosa avete mangiato'},
 	spesa: {title:'Spesa', body:'Entra in app per la lista'},
 }
+// Rimuovi solo registrazioni che Firebase conferma non essere più valide.
 const STALE_CODES = new Set(["messaging/registration-token-not-registered"]);
 
 
@@ -24,6 +25,7 @@ type GroupResult = {
 }
 
 async function devicesOfGroup(groupId: string): Promise<Device[]> {
+  // Ogni membro può avere più dispositivi registrati: invia a tutti quelli del gruppo.
   const users = await db.collection("users").where("groupId", "==", groupId).get();
   const devices: Device[] = [];
   for (const u of users.docs) {
@@ -45,6 +47,7 @@ async function groupsToNotify(slot: Slot, now: Date): Promise<string[]> {
     if (slot !== "spesa") {
       const mealSnap = await doc.ref
         .collection("meals")
+        // Gli ID dei pasti usano la data locale di Roma, non la data UTC del runner.
         .doc(mealIdFor(now, slot))
         .get();
       if (mealSnap.exists) {
@@ -92,12 +95,14 @@ async function notifyGroup(groupId: string, slot: Slot): Promise<GroupResult> {
     staleRemoved: 0,
     withoutDevices: false,
   };
+  // L'API multicast accetta al massimo 500 registrazioni per richiesta.
   for (const part of chunk(devices, 500)) {
     const res = await getMessaging().sendEachForMulticast({
       fids: part.map((d) => d.fid),
       notification: MESSAGES[slot],
       webpush: { headers: { TTL: "7200" } }, // un promemoria vecchio di ore non serve
     });
+    // L'accettazione da parte di FCM non garantisce che la push sia mostrata sul dispositivo.
     result.acceptedByFcm += res.successCount;
     result.rejectedByFcm += res.failureCount;
     const stale: DocumentReference[] = [];
@@ -125,12 +130,12 @@ const SLOTS: Slot[] = ["pranzo", "cena", "spesa"];
 async function main() {
   const now = new Date();
 
-  //Forced per test run del workflow
+  // FORCE_SLOT consente i test manuali a qualsiasi ora; in automatico si usa la finestra schedulata.
   const forced = process.env.FORCE_SLOT || undefined; // "" → undefined
   if (forced !== undefined && !SLOTS.includes(forced as Slot)) {
     throw new Error(`FORCE_SLOT non valido: ${forced}`);
   }
-  const slot = (forced as Slot | undefined) ?? slotForNow(now);
+  const slot = (forced as Slot | undefined) ?? slotForNow(now, process.env.SCHEDULE_CRON || undefined);
   if (slot === null) {
     const { date, hour, minute } = romeParts(now);
     console.log(`[skip] Nessuno slot automatico nella finestra di recupero; ora Europe/Rome ${date} ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}; nessun invio tentato.`);

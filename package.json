@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "test:notifier": "vitest run test/notifier",
     "test:rules": "firebase emulators:exec --only firestore \"vitest run test/rules\""
   },
   "dependencies": {

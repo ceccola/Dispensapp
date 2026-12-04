@@ -2,9 +2,14 @@ name: Notifiche
 
 on:
   schedule:
-    # 08:00, 14:00 e 21:00 di Roma, in UTC sia con l'ora legale sia con quella solare.
+    # Un trigger per slot e offset: la run seleziona quello corrispondente all'ora di Roma.
     # Minuto :10 perché a inizio ora GitHub è più congestionato.
-    - cron: "10 6,7,12,13,19,20 * * *"
+    - cron: "10 6 * * *"
+    - cron: "10 7 * * *"
+    - cron: "10 12 * * *"
+    - cron: "10 13 * * *"
+    - cron: "10 19 * * *"
+    - cron: "10 20 * * *"
   workflow_dispatch:
     inputs:
       force_slot:
@@ -15,10 +20,6 @@ on:
         description: "Solo simulazione, non invia nulla"
         type: boolean
         default: true
-
-concurrency:
-  group: notifier
-  cancel-in-progress: false
 
 jobs:
   notify:
@@ -40,3 +41,4 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           FORCE_SLOT: ${{ inputs.force_slot }}
           DRY_RUN: ${{ inputs.dry_run && '1' || '' }}
+          SCHEDULE_CRON: ${{ github.event.schedule }}
