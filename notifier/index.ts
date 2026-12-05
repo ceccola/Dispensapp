@@ -135,10 +135,10 @@ async function main() {
   if (forced !== undefined && !SLOTS.includes(forced as Slot)) {
     throw new Error(`FORCE_SLOT non valido: ${forced}`);
   }
-  const slot = (forced as Slot | undefined) ?? slotForNow(now, process.env.SCHEDULE_CRON || undefined);
+  const slot = (forced as Slot | undefined) ?? slotForNow(now);
   if (slot === null) {
     const { date, hour, minute } = romeParts(now);
-    console.log(`[skip] Nessuno slot automatico nella finestra di recupero; ora Europe/Rome ${date} ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}; nessun invio tentato.`);
+    console.log(`[skip] Nessuno slot automatico nella finestra di tolleranza; ora Europe/Rome ${date} ${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}; nessun invio tentato.`);
     return;
   }
 

@@ -2,6 +2,7 @@ import { createContext } from "react";
 import type { User } from "firebase/auth";
 
 //Esportazione interfacce e context creato
+
 export interface UserProfile {
   name: string;
   groupId: string | null;

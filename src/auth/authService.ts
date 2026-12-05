@@ -11,7 +11,7 @@ export async function register(name: string, email: string, password: string){
 		createdAt: serverTimestamp(),
 	});
 	} catch (error) {
-		await cred.user.delete().catch(()=>{}); //Se non riesce a creare il documento, elimina l'utente appena creato
+		await cred.user.delete().catch(()=>{}); //Se non riesce a creare il documento, rollback
 		throw error; 
 	}
 

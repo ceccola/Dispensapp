@@ -8,7 +8,7 @@ import { AuthContext, type UserProfile } from "./AuthContext";
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null); //Profilo dell'utente
-  const [authReady, setAuthReady] = useState(false); //
+  const [authReady, setAuthReady] = useState(false); 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [error, setError] = useState(false);
 

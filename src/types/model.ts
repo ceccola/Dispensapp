@@ -1,5 +1,6 @@
 import type {Timestamp} from "firebase/firestore"
 import type {User} from "firebase/auth"
+
 export type category = 
   		| 'Ortofrutta'
 		| 'Carne'
@@ -17,6 +18,7 @@ export type category =
 export type weekDay = 0 | 1 | 2 | 3 | 4 | 5 | 6
 //Unità di misura ammesse
 export type UnitMeasures = 'g' | 'ml' | 'pz' 
+
 export interface UserDoc { //Rappresenta un utente in firestore
 	name:string;
 	groupId:string | null;

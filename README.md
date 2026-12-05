@@ -1,167 +1,129 @@
 # Dispensa Familiare
 
-Dispensa Familiare è una web app installabile (PWA) per organizzare la dispensa e
-la spesa insieme alle persone del proprio gruppo. Gli aggiornamenti dei dati
-vengono sincronizzati con Firebase.
+Applicazione web installabile (PWA) per gestire la dispensa e la spesa di un
+gruppo. I dati sono sincronizzati tramite Firebase.
 
-## Funzionalità principali
+## Funzionalità
 
-- **Account e gruppi**: registrazione e accesso con email e password; creazione
-  di un gruppo o ingresso in un gruppo esistente tramite ID condiviso.
-- **Dispensa**: catalogo degli ingredienti disponibili, quantità presenti,
-  soglie minime e aggiornamento delle scorte.
-- **Ricette**: creazione, modifica e archiviazione delle ricette con ingredienti
-  e quantità.
-- **Menu**: pianificazione dei pasti e conferma di quelli consumati.
-- **Lista della spesa**: generazione del fabbisogno a partire dai pasti
-  pianificati, dalle ricette e dalle scorte in dispensa; le righe acquistate
-  possono essere confermate per aggiornare le quantità.
-- **Lettura degli scontrini**: acquisizione di un’immagine, riconoscimento delle
-  righe tramite Gemini e revisione manuale prima di aggiornare la dispensa.
-- **Notifiche**: notifiche push per i dispositivi supportati, con attivazione
-  dalle impostazioni. Il servizio `notifier` invia i promemoria programmati.
-- **PWA**: installabile su browser e dispositivi compatibili; il service worker
-  gestisce la cache delle risorse e le notifiche.
-
-## Tecnologie
-
-- React, TypeScript e Vite
-- Firebase Authentication e Cloud Firestore
-- Firebase App Check e Firebase Cloud Messaging
-- Gemini tramite Firebase AI Logic per la lettura degli scontrini
-- Tailwind CSS e componenti Base UI
-- Workbox e `vite-plugin-pwa` per la PWA
-- Node.js e Firebase Admin SDK per il servizio `notifier`
+- Registrazione e accesso con email e password; creazione o condivisione di un
+  gruppo.
+- Gestione delle scorte, delle soglie minime, delle ricette e dei pasti.
+- Generazione e gestione della lista della spesa in base ai pasti, alle ricette
+  e alle scorte.
+- Lettura degli scontrini con Gemini e revisione dei risultati prima
+  dell’aggiornamento della dispensa.
+- Notifiche push e promemoria programmati, se configurati.
 
 ## Requisiti
 
-- Node.js compatibile con le versioni richieste dai pacchetti del progetto
-  (consigliato Node.js 22 o successivo).
-- npm.
-- Un progetto Firebase configurato con Authentication (provider email/password),
-  Cloud Firestore, App Check e Firebase Cloud Messaging.
-- Firebase CLI se si desidera avviare gli emulatori o distribuire con Firebase.
+- Node.js 22.12 o successivo e npm.
+- Firebase CLI.
+- Configurazione Firebase locale fornita separatamente.
 
-## Configurazione locale
+## Avvio in locale
 
-1. Installa le dipendenze:
+Dalla cartella principale del progetto, installare le dipendenze:
 
-   ```sh
-   npm install
-   ```
+```sh
+npm ci
+```
 
-2. Crea `.env.local` nella radice del progetto e inserisci la configurazione
-   Firebase. Le variabili client lette dall’app sono:
+In un terminale avviare gli emulatori Auth e Firestore:
 
-   ```dotenv
-   VITE_FIREBASE_API_KEY=
-   VITE_FIREBASE_AUTH_DOMAIN=
-   VITE_FIREBASE_PROJECT_ID=
-   VITE_FIREBASE_STORAGE_BUCKET=
-   VITE_FIREBASE_MESSAGING_SENDER_ID=
-   VITE_FIREBASE_APP_ID=
-   VITE_RECAPTCHA_SITE_KEY=
-   VITE_FIREBASE_VAPID_KEY=
-   ```
+```sh
+firebase emulators:start --only auth,firestore
+```
 
-   I valori si recuperano dalla configurazione dell’app Web Firebase e dalle
-   impostazioni di App Check e Cloud Messaging. Non inserire mai chiavi private
-   o credenziali del service account nelle variabili `VITE_*`: queste variabili
-   vengono incluse nel bundle del browser. `.env.local` è escluso da Git.
+In un secondo terminale avviare l’applicazione:
 
-3. In modalità sviluppo l’app si connette agli emulatori Auth e Firestore sugli
-   indirizzi `localhost:9099` e `localhost:8080`. In un terminale avvia:
+```sh
+npm run dev
+```
 
-   ```sh
-   firebase emulators:start --only auth,firestore
-   ```
+L’app si collega automaticamente agli emulatori Auth e Firestore sulle porte
+`9099` e `8080`. L’indirizzo locale per accedere all’applicazione viene
+mostrato da Vite nel terminale.
 
-4. In un altro terminale avvia Vite:
+Gli emulatori partono senza account né dati applicativi preconfigurati e i dati
+locali non vengono conservati dopo l’arresto.
 
-   ```sh
-   npm run dev
-   ```
+## Account di prova e utilizzo
 
-   Apri l’indirizzo locale stampato da Vite. Per usare i servizi Firebase reali
-   in sviluppo, modifica consapevolmente la configurazione in
-   `src/firebase.ts`, che attualmente collega gli emulatori quando
-   `import.meta.env.DEV` è attivo.
+Non sono presenti credenziali di test predefinite. Per creare un account
+nell’emulatore, selezionare **Creane uno** nella schermata di accesso e
+completare la registrazione. Ad esempio, possono essere utilizzati
+`utente@example.test` e `DispensaTest123!`; l’account esiste solo dopo la
+registrazione.
 
-## Build e controlli
+Dopo l’accesso:
+
+1. Creare un gruppo oppure inserire l’ID di un gruppo esistente.
+2. Per condividere il gruppo, comunicare il relativo ID, disponibile in
+   **Impostazioni**.
+3. Gestire scorte, ricette e pasti nelle sezioni **Dispensa**, **Ricette** e
+   **Menu**.
+4. Alla prima apertura della lista della spesa, impostare il giorno della spesa.
+   In **Spesa** è possibile controllare e aggiornare la lista oppure acquisire
+   uno scontrino e verificarne le righe prima della conferma.
+5. Abilitare le notifiche da **Impostazioni**, se supportate dal browser e
+   configurate nel progetto Firebase.
+
+Le funzioni basate sul catalogo richiedono che il catalogo degli ingredienti
+sia disponibile in Firestore. Il dataset iniziale si trova in
+`scripts/catalog.json`.
+
+## Servizi Firebase
+
+Per l’utilizzo con i servizi reali sono necessari Authentication con il
+provider email/password, Cloud Firestore e App Check. La lettura degli
+scontrini richiede Firebase AI Logic con accesso a Gemini; le notifiche
+richiedono Firebase Cloud Messaging e una chiave Web Push (VAPID).
+
+Le regole Firestore sono definite in `firestore.rules`. Per l’uso in produzione
+sono necessari HTTPS e un browser compatibile per le notifiche.
+
+## Build e test
 
 ```sh
 npm run build
 npm run lint
-```
-
-Per eseguire i test locali del notifier (slot e finestra di recupero):
-
-```sh
 npm run test:notifier
+npm run test:rules
 ```
 
-Il comando non avvia workflow GitHub e non invia notifiche.
-
-La build di produzione viene scritta in `dist/`. Per provarla localmente:
+`npm run test:rules` avvia l’emulatore Firestore per la durata dei test. La
+build viene generata in `dist/` e può essere avviata localmente con:
 
 ```sh
 npm run preview
 ```
 
-I test delle regole Firestore avviano l’emulatore tramite Firebase CLI:
+## Servizio notifiche programmato
+
+Il servizio indipendente si trova in `Notifier/`.
+
+Il workflow programmato è previsto alle 08:10, 14:10 e 21:10 (ora di Roma).
+Il notifier tollera fino a 59 minuti di ritardo; il trigger dell’offset
+stagionale non attivo viene ignorato.
+
+Installazione e avvio:
 
 ```sh
-npm run test:rules
-```
-
-La PWA e le notifiche push richiedono un contesto sicuro (HTTPS in produzione;
-`localhost` è considerato sicuro dai browser). Le notifiche dipendono anche dal
-supporto del browser e dai permessi concessi dall’utente.
-
-## Servizio notifiche
-
-Il servizio Node.js indipendente si trova in `notifier/`. Per installare le sue
-dipendenze:
-
-```sh
-cd notifier
+cd Notifier
 npm ci
-```
-
-Per eseguirlo servono:
-
-- `FIREBASE_SERVICE_ACCOUNT`: contenuto JSON del service account Firebase.
-- `DRY_RUN=1`: esegue il controllo senza inviare notifiche.
-- `FORCE_SLOT`: opzionale; accetta `pranzo`, `cena` o `spesa` per selezionare
-  manualmente il promemoria.
-
-Avvio:
-
-```sh
 npm start
 ```
 
-Non committare il JSON del service account, token o altri segreti. Il workflow
-GitHub Actions usa il secret `FIREBASE_SERVICE_ACCOUNT`; le esecuzioni manuali
-supportano anche `FORCE_SLOT` e `DRY_RUN`.
+È richiesto `FIREBASE_SERVICE_ACCOUNT` con le credenziali del servizio Firebase.
+Per eseguire una simulazione senza inviare notifiche, impostare `DRY_RUN=1`.
+`FORCE_SLOT` è facoltativa e accetta `pranzo`, `cena` o `spesa`. Il workflow
+programmato di GitHub Actions utilizza il secret `FIREBASE_SERVICE_ACCOUNT`.
 
-## Struttura del progetto
+## Struttura
 
 ```text
-src/
-  auth/          autenticazione e profilo
-  groups/        creazione e ingresso nei gruppi
-  ingredients/   catalogo ingredienti e gestione scorte
-  pantry/        schermata e stato della dispensa
-  recipes/       ricette
-  meals/         pianificazione e conferma dei pasti
-  shopping/      calcolo e gestione della lista della spesa
-  receipt/       acquisizione e revisione degli scontrini
-  notifications/ registrazione delle notifiche push
-  settings/      impostazioni utente, gruppo e notifiche
-  sw.ts          service worker PWA
-notifier/        invio programmato delle notifiche push
+src/          applicazione web
+Notifier/     invio programmato delle notifiche push
+scripts/      strumenti e dati iniziali del catalogo
+test/         test unitari e delle regole Firestore
 ```
-
-Le regole di accesso a Firestore sono definite in `firestore.rules`; gli
-emulatori e Firebase Hosting sono configurati in `firebase.json`.

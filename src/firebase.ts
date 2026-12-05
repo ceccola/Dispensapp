@@ -5,6 +5,7 @@ import {
   initializeAppCheck,
   ReCaptchaEnterpriseProvider,
 } from "firebase/app-check";
+
 export const app = initializeApp({
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
   authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
@@ -16,6 +17,7 @@ export const app = initializeApp({
 
 export const auth = getAuth(app);
 export const db = initializeFirestore(app, {localCache:persistentLocalCache({tabManager:persistentMultipleTabManager()})});
+
 if(import.meta.env.DEV){
   (self as any).FIREBASE_APPCHECK_DEBUG_TOKEN=true
 }
