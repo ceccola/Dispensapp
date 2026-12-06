@@ -30,7 +30,7 @@ self.addEventListener("notificationclick", (event)=>{
 	event.notification.close();
 	event.waitUntil(
 		self.clients.matchAll({type:'window', includeUncontrolled:true})
-					.then((wins)=>wins.length > 0 ? wins[0].focus() : self.clients.openWindow("/")
+					.then((wins)=>wins.length > 0 ? wins[0].navigate("/").then((client)=>client?.focus()) : self.clients.openWindow("/")
 				),
 	);
 });

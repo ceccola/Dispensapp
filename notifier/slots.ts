@@ -17,6 +17,7 @@ export function romeParts(now:Date):{date:string, hour:number, minute:number, we
 
 	const partsMap:Map<string, string> = new Map(parts
 					.map(({type, value})=>[type, value]))
+					
 	function get(type:string):string{
 		const v = partsMap.get(type)
 		if(v===undefined) throw new Error(`Intl: manca la parte ${type}`)

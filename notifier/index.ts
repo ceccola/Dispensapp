@@ -11,7 +11,8 @@ const MESSAGES:Record<Slot, {title:string, body:string}>={
 	cena: {title:'Cena', body:'Conferma cosa avete mangiato'},
 	spesa: {title:'Spesa', body:'Entra in app per la lista'},
 }
-// Rimuovi solo registrazioni che Firebase conferma non essere più valide.
+
+// Rimuove solo registrazioni che Firebase conferma non essere più valide.
 const STALE_CODES = new Set(["messaging/registration-token-not-registered"]);
 
 
@@ -36,6 +37,22 @@ async function devicesOfGroup(groupId: string): Promise<Device[]> {
     }
   }
   return devices;
+}
+
+async function allDevices(): Promise<Device[]> {
+  // La run manuale usa la raccolta globale dei token, senza applicare i filtri dei singoli gruppi.
+  const users = await db.collection("users").get();
+  const devicesByFid = new Map<string, Device>();
+  for (const u of users.docs) {
+    const snap = await u.ref.collection("devices").get();
+    for (const d of snap.docs) {
+      const fid = d.data().fid;
+      if (typeof fid === "string" && fid !== "" && !devicesByFid.has(fid)) {
+        devicesByFid.set(fid, { fid, ref: d.ref });
+      }
+    }
+  }
+  return [...devicesByFid.values()];
 }
 
 async function groupsToNotify(slot: Slot, now: Date): Promise<string[]> {
@@ -80,12 +97,16 @@ function chunk<T>(arr: T[], size: number): T[][] {
 
 async function notifyGroup(groupId: string, slot: Slot): Promise<GroupResult> {
   const devices = await devicesOfGroup(groupId);
+  return notifyDevices(devices, slot, groupId);
+}
+
+async function notifyDevices(devices: Device[], slot: Slot, targetLabel: string): Promise<GroupResult> {
   if (devices.length === 0) {
-    console.log(`${groupId}: nessun dispositivo registrato`);
+    console.log(`${targetLabel}: nessun dispositivo registrato`);
     return { devices: 0, acceptedByFcm: 0, rejectedByFcm: 0, staleRemoved: 0, withoutDevices: true };
   }
   if (process.env.DRY_RUN) {
-    console.log(`[dry-run] ${groupId}: ${devices.length} dispositivi`);
+    console.log(`[dry-run] ${targetLabel}: ${devices.length} dispositivi`);
     return { devices: devices.length, acceptedByFcm: 0, rejectedByFcm: 0, staleRemoved: 0, withoutDevices: false };
   }
   const result: GroupResult = {
@@ -109,12 +130,12 @@ async function notifyGroup(groupId: string, slot: Slot): Promise<GroupResult> {
     res.responses.forEach((r, i) => {
       if (r.success) return;
       const code = r.error?.code ?? "unknown";
-      console.error(`${groupId}: invio fallito (${code}) ${r.error?.message ?? ""}`);
+      console.error(`${targetLabel}: invio fallito (${code}) ${r.error?.message ?? ""}`);
       if (STALE_CODES.has(code)) stale.push(part[i].ref);
     });
     await Promise.all(stale.map((ref) => ref.delete()));
     result.staleRemoved += stale.length;
-    console.log(`${groupId}: Firebase ha accettato ${res.successCount}, rifiutato ${res.failureCount}; ${stale.length} token obsoleti rimossi`);
+    console.log(`${targetLabel}: Firebase ha accettato ${res.successCount}, rifiutato ${res.failureCount}; ${stale.length} token obsoleti rimossi`);
   }
   return result;
 }
@@ -142,11 +163,14 @@ async function main() {
     return;
   }
 
-  const ids = await groupsToNotify(slot, now);
+  const manual = forced !== undefined;
+  const ids = manual ? [] : await groupsToNotify(slot, now);
+  const devices = manual ? await allDevices() : null;
   const summary = {
     source: forced === undefined ? "automatic" : "forced",
     slot,
-    groupsSelected: ids.length,
+    groupsSelected: manual ? null : ids.length,
+    devicesMode: manual ? "all_saved_devices" : "eligible_groups",
     devicesFound: 0,
     acceptedByFcm: 0,
     rejectedByFcm: 0,
@@ -156,17 +180,31 @@ async function main() {
     dryRun: Boolean(process.env.DRY_RUN),
   };
   console.log("[start]", JSON.stringify(summary));
-  for (const id of ids) {
+  if (manual) {
     try {
-      const result = await notifyGroup(id, slot);
-      summary.devicesFound += result.devices;
-      summary.acceptedByFcm += result.acceptedByFcm;
-      summary.rejectedByFcm += result.rejectedByFcm;
-      summary.staleTokensRemoved += result.staleRemoved;
+      const result = await notifyDevices(devices!, slot, "manual");
+      summary.devicesFound = result.devices;
+      summary.acceptedByFcm = result.acceptedByFcm;
+      summary.rejectedByFcm = result.rejectedByFcm;
+      summary.staleTokensRemoved = result.staleRemoved;
       if (result.withoutDevices) summary.groupsWithoutDevices++;
     } catch (e) {
       summary.groupsWithErrors++;
-      console.error(`${id}:`, e);
+      console.error("manual:", e);
+    }
+  } else {
+    for (const id of ids) {
+      try {
+        const result = await notifyGroup(id, slot);
+        summary.devicesFound += result.devices;
+        summary.acceptedByFcm += result.acceptedByFcm;
+        summary.rejectedByFcm += result.rejectedByFcm;
+        summary.staleTokensRemoved += result.staleRemoved;
+        if (result.withoutDevices) summary.groupsWithoutDevices++;
+      } catch (e) {
+        summary.groupsWithErrors++;
+        console.error(`${id}:`, e);
+      }
     }
   }
   console.log("[summary]", JSON.stringify(summary));

@@ -118,6 +118,9 @@ npm start
 Per eseguire una simulazione senza inviare notifiche, impostare `DRY_RUN=1`.
 `FORCE_SLOT` è facoltativa e accetta `pranzo`, `cena` o `spesa`. Il workflow
 programmato di GitHub Actions utilizza il secret `FIREBASE_SERVICE_ACCOUNT`.
+Una run manuale con `FORCE_SLOT` invia lo slot selezionato a tutti i dispositivi
+registrati in Firestore, ignorando i filtri di eleggibilità dei gruppi. Senza
+`FORCE_SLOT`, la run manuale segue la normale selezione basata sull'orario.
 
 ## Struttura
 

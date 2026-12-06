@@ -14,7 +14,7 @@ on:
       dry_run:
         description: "Solo simulazione, non invia nulla"
         type: boolean
-        default: true
+        default: false
 
 concurrency:
   group: notifier

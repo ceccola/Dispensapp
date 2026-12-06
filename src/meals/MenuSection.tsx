@@ -5,7 +5,7 @@ import { PendingMeals } from "./PendingMeals";
 
 export function MenuSection({ groupId, uid }: { groupId: string; uid: string }) {
   return (
-    <Tabs defaultValue="/* TODO: quale scheda si apre per prima? */">
+    <Tabs defaultValue="conferma">
       <TabsList>
         <TabsTrigger value="pianifica">Pianifica</TabsTrigger>
         <TabsTrigger value="conferma">Conferma</TabsTrigger>
