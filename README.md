@@ -1,7 +1,8 @@
+
 # Dispensa Familiare
 
-Applicazione web installabile (PWA) per gestire la dispensa e la spesa di un
-gruppo. I dati sono sincronizzati tramite Firebase.
+Dispensapp è una PWA per gestire la dispensa, la spesa e il menù settimanale di un gruppo. 
+La PWA è disponibile online grazie all'hosting su firebase.    
 
 ## Funzionalità
 
@@ -10,10 +11,9 @@ gruppo. I dati sono sincronizzati tramite Firebase.
 - Gestione delle scorte, delle soglie minime, delle ricette e dei pasti.
 - Generazione e gestione della lista della spesa in base ai pasti, alle ricette
   e alle scorte.
-- Lettura degli scontrini con Gemini e revisione dei risultati prima
+- Lettura degli scontrini da foto e revisione dei risultati prima
   dell’aggiornamento della dispensa.
 - Notifiche push e promemoria programmati, se configurati.
-
 ## Requisiti
 
 - Node.js 22.12 o successivo e npm.
@@ -47,26 +47,36 @@ mostrato da Vite nel terminale.
 Gli emulatori partono senza account né dati applicativi preconfigurati e i dati
 locali non vengono conservati dopo l’arresto.
 
+Per caricare il catalogo degli ingredienti nell’emulatore, avviare prima
+Firestore con il comando precedente e, in un altro terminale, eseguire dalla
+cartella principale:
+
+```sh
+npm run catalog:emulator
+```
+
+Il comando popola la raccolta `catalog` dell’emulatore Firestore sulla porta
+`8080` usando i dati di `scripts/catalog.json`.
+
 ## Account di prova e utilizzo
 
-Non sono presenti credenziali di test predefinite. Per creare un account
-nell’emulatore, selezionare **Creane uno** nella schermata di accesso e
-completare la registrazione. Ad esempio, possono essere utilizzati
-`utente@example.test` e `DispensaTest123!`; l’account esiste solo dopo la
-registrazione.
+Per accedere all’account di prova, usare queste credenziali (nella web app, non negli emulatori):
 
-Dopo l’accesso:
+- **Email:** `test@prova.com`
+- **Password:** `password1234`
 
-1. Creare un gruppo oppure inserire l’ID di un gruppo esistente.
-2. Per condividere il gruppo, comunicare il relativo ID, disponibile in
-   **Impostazioni**.
-3. Gestire scorte, ricette e pasti nelle sezioni **Dispensa**, **Ricette** e
-   **Menu**.
-4. Alla prima apertura della lista della spesa, impostare il giorno della spesa.
-   In **Spesa** è possibile controllare e aggiornare la lista oppure acquisire
-   uno scontrino e verificarne le righe prima della conferma.
-5. Abilitare le notifiche da **Impostazioni**, se supportate dal browser e
-   configurate nel progetto Firebase.
+La dispensa contiene alcuni ingredienti di esempio; nella sezione **Ricette**
+sono già configurate alcune ricette, utilizzate anche per popolare gli slot di
+pranzo e cena del **Menu**.
+
+Per provare la sezione **Spesa**, selezionare un giorno della settimana: sarà il
+giorno scelto per il promemoria. Poi genera la lista e selezionare **Scatta lo
+scontrino** per provare il riconoscimento dell’immagine. Si potrà verificare le
+righe riconosciute prima di confermarle.
+
+L’account e i relativi dati sono distinti da quelli degli emulatori locali:
+avviando l’app con gli emulatori, l’account di prova e i suoi dati non vengono
+copiati automaticamente.
 
 Le funzioni basate sul catalogo richiedono che il catalogo degli ingredienti
 sia disponibile in Firestore. Il dataset iniziale si trova in

@@ -8,6 +8,7 @@
     "build": "tsc -b && vite build",
     "lint": "eslint .",
     "preview": "vite preview",
+    "catalog:emulator": "FIRESTORE_EMULATOR_HOST=localhost:8080 npx tsx scripts/seedCatalog.ts",
     "test:notifier": "vitest run test/notifier",
     "test:rules": "firebase emulators:exec --only firestore \"vitest run test/rules\""
   },
