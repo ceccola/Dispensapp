@@ -6,8 +6,7 @@ function isMealStatus(status: string): status is MealStatus {
 	return status === "planned" || status === "confirmed";
 }
 export function parseMeal(id: string, data: unknown): Meal | null {
-	//Dato l'id di un pasto restituisce i suoi dati 
-
+	//Dato l'id di un pasto restituisce i suoi dati (null->ci sono campi malformati)
 	if (!data) return null;
 	if (typeof data !== "object") return null;
 	if (
