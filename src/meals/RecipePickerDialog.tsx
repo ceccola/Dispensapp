@@ -16,9 +16,19 @@ import {
 } from "@/components/ui/dialog";
 
 import { Badge } from "@/components/ui/badge";
-import { cn } from "@/lib/utils";
+
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import {
+	Combobox,
+	ComboboxContent,
+	ComboboxEmpty,
+	ComboboxInput,
+	ComboboxItem,
+	ComboboxList,
+} from "@/components/ui/combobox";
+import { useState } from "react";
+import { Label } from "@/components/ui/label";
 
 export function RecipePickerDialog({
 	groupId,
@@ -37,9 +47,11 @@ export function RecipePickerDialog({
 	recipes: Recipe[];
 	onClose: () => void;
 }) {
+	const [selected, setSelected] = useState<string | null>(null);
 	const active = recipes
 		.filter((r) => !r.archived)
 		.sort((a, b) => a.name.localeCompare(b.name));
+
 	async function choose(recipeId: string) {
 		//Se imposta la ricetta a quella già impostata ritorna subito
 		if (meal?.recipeId === recipeId) {
@@ -57,6 +69,7 @@ export function RecipePickerDialog({
 			);
 		}
 	}
+
 	async function remove() {
 		onClose(); //Chiusura del dialog prima dell'await per prevenire attese
 		try {
@@ -89,28 +102,55 @@ export function RecipePickerDialog({
 				)}
 				{active.length !== 0 && (
 					<div className="min-h-0 flex-1 space-y-2 overflow-y-auto p-1">
-						{active.map((r) => (
-							<button
-								className={cn(
-									"flex w-full items-center justify-between rounded-md border p-3 text-left",
-									r.id === meal?.recipeId && "border-primary",
-								)}
-								type="button"
-								key={r.id}
-								onClick={() => choose(r.id)}
-							>
-								<span>{r.name}</span>
-								{(r.invalidRows?.length ?? 0) > 0 && (
-									<Badge variant="destructive">
-										{r.invalidRows?.length ?? 0}
-										{(r.invalidRows?.length ?? 0) === 1
-											? " riga non valida"
-											: " righe non valide"}
-									</Badge>
-								)}
-								{r.id === meal?.recipeId && <Check />}
-							</button>
-						))}
+						<Label htmlFor="recipe">Ricetta</Label>
+						<Combobox
+							items={active.map((r) => r.id)}
+							value={selected || null}
+							onValueChange={(v) => {
+								if (v !== null) {
+									setSelected(v);
+									choose(v);
+								}
+							}}
+							itemToStringLabel={(id) =>
+								active.find((recipe) => recipe.id === id)
+									?.name ?? ""
+							}
+							filter={(id, query) =>
+								active
+									.find((recipe) => recipe.id === id)
+									?.name.toLocaleLowerCase()
+									.includes(
+										query.toLocaleLowerCase().trim(),
+									) ?? false
+							}
+						>
+							<ComboboxInput
+								id="recipe"
+								placeholder="Cerca una ricetta"
+							/>
+							<ComboboxContent>
+								<ComboboxEmpty>
+									Nessuna ricetta corrisponde alla ricerca
+								</ComboboxEmpty>
+								<ComboboxList>
+									{(id) => {
+										const recipe = active.find((r)=>r.id === id); 
+										if(!recipe) return null; 
+										const invalidCount = recipe.invalidRows?.length ?? 0
+										return (
+											<ComboboxItem key={id} value={id}>
+												{recipe.name}
+												{invalidCount > 0 && <Badge variant="destructive">
+													{invalidCount}{invalidCount > 1 ? 'elemento non valido' : 'elementi non validi'}
+												</Badge>}
+												{recipe.id === meal?.recipeId && <Check/>}
+											</ComboboxItem>
+										);
+									}}
+								</ComboboxList>
+							</ComboboxContent>
+						</Combobox>
 					</div>
 				)}
 				<DialogFooter>
