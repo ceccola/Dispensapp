@@ -76,7 +76,9 @@ service cloud.firestore {
               && d.confirmedAt == request.time;
           }
           allow read: if isMember();
-          allow create: if isMember() && request.resource.data.keys().hasOnly(['recipeId', 'status'])
+          allow create: if isMember() 
+            && mId.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}_(pranzo|cena)$')
+            && request.resource.data.keys().hasOnly(['recipeId', 'status'])
             && request.resource.data.status is string
             && request.resource.data.status == 'planned';
           allow update: if isMember() && (changeRecipeOk() || confirmOk()); 

@@ -32,7 +32,8 @@ export function applyConsumption(
 	current: Map<string, number>, //Mappa id ingrediente -> quantità in dispensa (per quelli presenti)
 	consumed: RecipeIngredient[],
 ): { updates: Map<string, number>; shortages: string[] } {
-	const shortages: string[] = []; 
+	//Data la dispensa attuale e una lista di consumi, ritorna le nuove quantità in dispensa ed eventuali carenze
+	const shortages: string[] = [];
 	const updates = new Map<string, number>(); //Mappa delle nuove quantità per ogni ingrediente
 	const consumedMap = new Map<string, number>(); //Mappa che riassume i consumi
 
@@ -41,7 +42,7 @@ export function applyConsumption(
 		const id = ingredient.ingredientId;
 		consumedMap.set(id, (consumedMap.get(id) ?? 0) + ingredient.qty);
 	}
-	
+
 	//Per ogni ingrediente consumato, controlla se va aggiornato o segnalato e popola la relativa mappa/il relativo array
 	for (const [id, consumedQty] of consumedMap) {
 		const currentQty = current.get(id);

@@ -16,7 +16,7 @@ export default defineConfig({
         short_name: "Dispensa",
         start_url: "/",
         display: "standalone",
-        theme_color: "#ffffff",
+        theme_color: "#1c5c1c",
         background_color: "#ffffff",
         icons: [
           { src: "pwa-64x64.png", sizes: "64x64", type: "image/png" },
