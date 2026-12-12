@@ -27,8 +27,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const uid = user?.uid;
 
   useEffect(() => {
-    // Evita di mostrare i dati del profilo precedente al cambio di utente.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     setProfile(null);
     setProfileStatus("loading");
     if (!uid) return;

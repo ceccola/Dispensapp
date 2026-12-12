@@ -17,12 +17,21 @@ export function ShoppingScreen({
   if (group.status === "loading") return <ShoppingSkeleton />;
   if (group.status === "error")
     return (
-      <p role="alert" className="text-destructive">
-        Errore nel recupero dei dati del gruppo
-      </p>
+      <div className="rounded-md border p-2">
+        <p role="alert" className="text-destructive">
+          Errore nel recupero dei dati del gruppo
+        </p>
+      </div>
+      
     );
   if (group.status === "none")
-    return <p role="alert">Crea o entra prima in un gruppo</p>;
+    return (
+      <div className="rounded-md border p-2">
+        <p role="alert" className="text-destructive">
+          Crea o entra prima in un gruppo
+        </p>
+      </div>
+    );
 
   const { shoppingDay } = group.group;
   if (shoppingDay === undefined) {
