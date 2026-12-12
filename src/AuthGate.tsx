@@ -40,7 +40,13 @@ export function AuthGate(){
         </main>
     );
     if(!user) return <AuthPage />;
-    if(profileStatus === "missing") return <p>Il profilo associato a questo account non esiste. <button onClick={()=>logout()}>Esci</button></p>;
+    if(profileStatus === "missing") return (
+        <div className='rounder.md border p-2'>
+            <p>Il profilo associato a questo account non esiste. 
+                <button onClick={()=>logout()}>Esci</button>
+            </p>;
+        </div>
+    )
     if(!profile?.groupId) return <> <GroupSetup uid={user.uid} /> <button onClick={()=>logout()}>Esci</button></>;
     return (
         <GroupProviders groupId={profile.groupId}>
