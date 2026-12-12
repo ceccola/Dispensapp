@@ -60,7 +60,11 @@ export function PantryScreen({groupId}:{groupId:string}){
 	return(
 		<div className="space-y-4 p-4">
 			<AddPantryDialog groupId={groupId}/>
-			{pantry.items.length === 0 && <p>Dispensa vuota</p>}
+			{pantry.items.length === 0 && (
+				<div className="p-2 rounded-md border ">
+					<p> Nessun ingrediente aggiunto</p>
+				</div>
+			)}
 			{
 				order.map((cat)=>
 					groups[cat].length === 0? null: (

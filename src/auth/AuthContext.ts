@@ -7,10 +7,6 @@ export interface UserProfile {
   name: string;
   groupId: string | null;
 }
-export type UserProfileValue =
-  | {status:'error', uid:string, error:Error}
-  | {status:'missing', uid:string}
-  | {status:'ready', uid:string, profile:UserProfile}
 
 export interface AuthValue {
   user: User | null;

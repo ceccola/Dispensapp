@@ -32,7 +32,7 @@ export function parseMeal(id: string, data: unknown): Meal | null {
 				return null;
 			const validConsumed: RecipeIngredient[] = [];
 			const invalidConsumed: unknown[] = [];
-			for (let item of data.consumed) {
+			for (const item of data.consumed) {
 				if (isRecipeIngredient(item)) {
 					validConsumed.push(item);
 				} else {

@@ -24,8 +24,8 @@ export  function EditPantryDialog({item, groupId, onClose}:{item:PantryRow, grou
 			return
 		}  
 		//Se non viene inserito threashola, va rimosso, altrimenti viene persato e validato
-		let removeThresh = threshold.trim() === '';
-		let parsedThreshold = removeThresh ? null : parseQty(threshold); 
+		const removeThresh = threshold.trim() === '';
+		const parsedThreshold = removeThresh ? null : parseQty(threshold); 
 		if(!removeThresh && parsedThreshold === null){
 			setError('Soglia non valida');
 			return

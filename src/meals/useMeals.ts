@@ -46,7 +46,7 @@ export function useMeals(
 				//Parsa i pasti ottenuti dalla query costruendo invalidIds e meals
 				const meals: Meal[] = [];
 				const invalidIds: string[] = []; //Id dei documenti malformati
-				for (let d of snap.docs) {
+				for (const d of snap.docs) {
 					const parsed = parseMeal(d.id, d.data());
 					if (parsed === null) {
 						invalidIds.push(d.id);

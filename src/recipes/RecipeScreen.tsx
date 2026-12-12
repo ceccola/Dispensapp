@@ -39,7 +39,11 @@ export function RecipeScreen({groupId}:{groupId:string}){
 	return(
 		<div className="space-y-4 p-4">
 			<Button onClick={()=>setMode({kind:'create'})}>Nuova ricetta</Button>
-			{active.length === 0 && <p>Nessuna ricetta</p>}
+			{active.length === 0 && (
+				<div className="p-2 rounded-md border ">
+					<p> Nessuna ricetta creata</p>
+				</div>
+			)}
 			<div className="space-y-2">
 				{active.map((r)=>(
 					<button 
