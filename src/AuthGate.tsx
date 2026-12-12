@@ -14,7 +14,7 @@ import { NotificationsBootstrap } from './notifications/NotificationBootstrap.ts
 import { LoaderCircle } from 'lucide-react'
 
 export function AuthGate(){
-	const {user, profile, loading, error} = useAuth();
+	const {user, profile, profileStatus, loading, error} = useAuth();
     if(error) return <p> Errore di caricamento. <button onClick={()=>logout()}>Esci</button></p>;
     if(loading) return (
         <main className="flex min-h-dvh items-center justify-center bg-background p-6">
@@ -40,6 +40,7 @@ export function AuthGate(){
         </main>
     );
     if(!user) return <AuthPage />;
+    if(profileStatus === "missing") return <p>Il profilo associato a questo account non esiste. <button onClick={()=>logout()}>Esci</button></p>;
     if(!profile?.groupId) return <> <GroupSetup uid={user.uid} /> <button onClick={()=>logout()}>Esci</button></>;
     return (
         <GroupProviders groupId={profile.groupId}>
