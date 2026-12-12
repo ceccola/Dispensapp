@@ -32,7 +32,7 @@ export function romeParts(now:Date):{date:string, hour:number, minute:number, we
 
 // Restituisce lo slot più recente, se l'esecuzione rientra nella finestra di tolleranza.
 export function slotForNow(now:Date):Slot|null{
-	const {date, hour, minute} = romeParts(now)
+	const {hour, minute} = romeParts(now)
 	const localMinutes = hour * 60 + minute
 
 	for (const [slotHour, slot] of Object.entries(SLOT_HOURS)) {
