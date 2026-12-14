@@ -43,7 +43,7 @@ export function useShoppingList(
 			},
 			(err) => setError(err),
 		);
-		const unsubItems = onSnapshot( //Observer sul doucumeno degli ingredienti in lista 
+		const unsubItems = onSnapshot( //Observer sul doucumento degli ingredienti in lista 
 			collection(listRef, "items"),
 			(snap) => {
 				setItems(
@@ -74,7 +74,7 @@ export type ShoppingListDocState =
 	| { status: "none" }
 	| { status: "ready"; list: ShoppingList };
 
-//Hook 'ristretto' per controllare lo stato delle liste
+//Hook per il controllo del solo stato della lista
 export function useShoppingListDoc(groupId: string, listId: string) {
 	const [state, setState] = useState<ShoppingListDocState>({
 		status: "loading",
@@ -96,7 +96,7 @@ export function useShoppingListDoc(groupId: string, listId: string) {
 			},
 			(err) => {
 				setState({ status: "error" });
-				console.log(err); //Per Eventuale debug
+				console.log(err);
 			},
 		);
 		return unsub;

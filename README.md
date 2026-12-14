@@ -6,19 +6,17 @@ La PWA è disponibile online grazie all'hosting su firebase.
 
 ## Funzionalità
 
-- Registrazione e accesso con email e password; creazione o condivisione di un
-  gruppo.
-- Gestione delle scorte, delle soglie minime, delle ricette e dei pasti.
+- Registrazione e accesso con email e password; creazione di un gruppo
+- Gestione delle scorte, delle soglie minime, delle ricette e dei pasti
 - Generazione e gestione della lista della spesa in base ai pasti, alle ricette
-  e alle scorte.
-- Lettura degli scontrini da foto e revisione dei risultati prima
-  dell’aggiornamento della dispensa.
-- Notifiche push e promemoria programmati, se configurati.
+  e alle scorte
+- Lettura degli scontrini da foto con revisione degli ingredienti
+- Notifiche push e promemoria programmati, se configurati
 ## Requisiti
 
 - Node.js 22.12 o successivo e npm.
 - Firebase CLI.
-- Configurazione Firebase locale fornita separatamente.
+- Configurazione locale fornita separatamente (da incollare nella root del progetto).
 
 ## Avvio in locale
 
@@ -60,19 +58,16 @@ Il comando popola la raccolta `catalog` dell’emulatore Firestore sulla porta
 
 ## Account di prova e utilizzo
 
-Per accedere all’account di prova, usare queste credenziali (nella web app, non negli emulatori):
-
-- **Email:** `test@prova.com`
-- **Password:** `password1234`
+Per accedere all’account di prova, usare le credenziali fornite separatamente.
 
 La dispensa contiene alcuni ingredienti di esempio; nella sezione **Ricette**
 sono già configurate alcune ricette, utilizzate anche per popolare gli slot di
 pranzo e cena del **Menu**.
 
 Per provare la sezione **Spesa**, selezionare un giorno della settimana: sarà il
-giorno scelto per il promemoria. Poi genera la lista e selezionare **Scatta lo
+giorno scelto per il promemoria. Poi generare la lista e selezionare **Scatta lo
 scontrino** per provare il riconoscimento dell’immagine. Si potrà verificare le
-righe riconosciute prima di confermarle.
+righe riconosciute prima di confermarle. Nella repo sono disponibili degli scontrini di esempio nella  cartella `scontrini/`
 
 L’account e i relativi dati sono distinti da quelli degli emulatori locali:
 avviando l’app con gli emulatori, l’account di prova e i suoi dati non vengono
@@ -82,27 +77,13 @@ Le funzioni basate sul catalogo richiedono che il catalogo degli ingredienti
 sia disponibile in Firestore. Il dataset iniziale si trova in
 `scripts/catalog.json`.
 
-## Servizi Firebase
-
-Per l’utilizzo con i servizi reali sono necessari Authentication con il
-provider email/password, Cloud Firestore e App Check. La lettura degli
-scontrini richiede Firebase AI Logic con accesso a Gemini; le notifiche
-richiedono Firebase Cloud Messaging e una chiave Web Push (VAPID).
-
-Le regole Firestore sono definite in `firestore.rules`. Per l’uso in produzione
-sono necessari HTTPS e un browser compatibile per le notifiche.
-
-## Build e test
+## Build
 
 ```sh
 npm run build
-npm run lint
-npm run test:notifier
-npm run test:rules
 ```
 
-`npm run test:rules` avvia l’emulatore Firestore per la durata dei test. La
-build viene generata in `dist/` e può essere avviata localmente con:
+La build viene generata in `dist/` e può essere avviata localmente con:
 
 ```sh
 npm run preview
@@ -110,16 +91,16 @@ npm run preview
 
 ## Servizio notifiche programmato
 
-Il servizio indipendente si trova in `Notifier/`.
+Il servizio indipendente si trova in `notifier/`.
 
-Il workflow programmato è previsto alle 08:10, 14:10 e 21:10 (ora di Roma).
-Il notifier tollera fino a 59 minuti di ritardo; il trigger dell’offset
-stagionale non attivo viene ignorato.
-
+Le notifiche vengono inviate da un workflow schedulato su github ai seguenti orari:  
+- 8:10 per l'invio del promemoria della spesa
+- 14:10 per registrare il pranzo
+- 21:10 per registrare la cena 
 Installazione e avvio:
 
 ```sh
-cd Notifier
+cd notifier
 npm ci
 npm start
 ```
@@ -129,14 +110,13 @@ Per eseguire una simulazione senza inviare notifiche, impostare `DRY_RUN=1`.
 `FORCE_SLOT` è facoltativa e accetta `pranzo`, `cena` o `spesa`. Il workflow
 programmato di GitHub Actions utilizza il secret `FIREBASE_SERVICE_ACCOUNT`.
 Una run manuale con `FORCE_SLOT` invia lo slot selezionato a tutti i dispositivi
-registrati in Firestore, ignorando i filtri di eleggibilità dei gruppi. Senza
+registrati in Firestore, ignorando i filtri di selezione dei gruppi da notificare. Senza
 `FORCE_SLOT`, la run manuale segue la normale selezione basata sull'orario.
 
 ## Struttura
 
 ```text
 src/          applicazione web
-Notifier/     invio programmato delle notifiche push
+notifier/     invio programmato delle notifiche push
 scripts/      strumenti e dati iniziali del catalogo
-test/         test unitari e delle regole Firestore
 ```

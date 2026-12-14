@@ -13,7 +13,7 @@ type Mode =
 	| {kind:'create'}
 	| {kind:'detail'; id:string}
 	| {kind:'edit'; id:string}
-export function RecipeScreen({groupId}:{groupId:string}){
+export default function RecipeScreen({groupId}:{groupId:string}){
 	const ingredients = useIngredients(); 
 	const recipes = useRecipes(); 
 	const [mode, setMode] = useState<Mode | null>(null)

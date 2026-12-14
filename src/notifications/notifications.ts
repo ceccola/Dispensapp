@@ -8,6 +8,7 @@ const FLAG = 'notifications:enabled'
 export const isEnabledOnDevice = ()=> localStorage.getItem(FLAG) === 'true'
 
 export async function getNotificationStatus(): Promise<NotificationStatus> {
+  //Controlla l'esistenza di notification, del service worker e verifica il supporto a firebase messaging
   if (!("Notification" in window) || !("serviceWorker" in navigator) || !(await isSupported())) {
     return "unsupported";
   }
@@ -19,10 +20,12 @@ let stopListening: (() => void) | null = null;
 function listen(uid: string): void {
   const messaging = getMessaging(app);
   stopListening?.();
+  //Ascolta la creazione del FID e lo salva su firestore 
   const offRegistered = onRegistered(messaging, (fid) => {
     setDoc(doc(db, "users", uid, "devices", fid), { fid, updatedAt: serverTimestamp() }, { merge: true })
       .catch(console.error);
   });
+  //Alla cancellazione del FID cancella il corrispondente documento su firestore
   const offUnregistered = onUnregistered(messaging, (fid)=>{deleteDoc(doc(db, 'users', uid, 'devices', fid)).catch((e)=>console.log(e))})
   stopListening = () => {
     offRegistered();
@@ -31,14 +34,15 @@ function listen(uid: string): void {
 }
 
 async function registerDevice(uid: string): Promise<void> {
-  listen(uid);
-  await register(getMessaging(app), {
+  listen(uid); //Avvia gli ascoltatori
+
+  await register(getMessaging(app), {//Registra il dispositivo sul servizio di messaging
     vapidKey: import.meta.env.VITE_FIREBASE_VAPID_KEY,
     serviceWorkerRegistration: await navigator.serviceWorker.ready,
   });
 }
 
-// Dal click sul pulsante: requestPermission è il primo await
+//Eseguito al click del pulsante 
 export async function enableNotifications(uid: string): Promise<void> {
   if (!("Notification" in window) || !("serviceWorker" in navigator)) {
     throw new Error("Notifiche non supportate su questo dispositivo");
@@ -51,15 +55,15 @@ export async function enableNotifications(uid: string): Promise<void> {
   localStorage.setItem(FLAG, 'true')
 }
 
-// All'avvio, con l'utente autenticato
+// Eseguito all'avvio, con l'utente autenticato
 export async function refreshRegistration(uid: string): Promise<void> {
-  if ((await getNotificationStatus()) !== "granted" || !isEnabledOnDevice) return;
+  if ((await getNotificationStatus()) !== "granted" || !isEnabledOnDevice()) return;
   await registerDevice(uid);
 
 }
 
 export async function disableNotifications(uid: string): Promise<void> {
-  listen(uid);
-  await unregister(getMessaging(app));
-  localStorage.setItem(FLAG, 'false')
+  listen(uid); //Avvia gli ascoltatori
+  await unregister(getMessaging(app)); //Deregistra il device dal servizio di messaging
+  localStorage.setItem(FLAG, 'false') //Imposta la flag locale
 }

@@ -198,5 +198,21 @@
   {"id": "bastoncini-di-pesce", "name": "Bastoncini di pesce", "unit": "g", "category": "Surgelati", "typicalPack": 300},
   {"id": "filetti-di-merluzzo-surgelati", "name": "Filetti di merluzzo surgelati", "unit": "g", "category": "Surgelati", "typicalPack": 400},
   {"id": "misto-frutti-di-mare-surgelato", "name": "Misto frutti di mare surgelato", "unit": "g", "category": "Surgelati", "typicalPack": 450},
-  {"id": "frutti-di-bosco-surgelati", "name": "Frutti di bosco surgelati", "unit": "g", "category": "Surgelati", "typicalPack": 300}
+  {"id": "frutti-di-bosco-surgelati", "name": "Frutti di bosco surgelati", "unit": "g", "category": "Surgelati", "typicalPack": 300},
+  {"id": "pasta-mezze-maniche", "name": "Pasta mezze maniche", "unit": "g", "category": "Pasta, riso e cereali", "typicalPack": 500},
+  {"id": "pasta-lumaconi", "name": "Pasta lumaconi", "unit": "g", "category": "Pasta, riso e cereali", "typicalPack": 500},
+  {"id": "farina-di-cocco", "name": "Farina di cocco", "unit": "g", "category": "Pasta, riso e cereali", "typicalPack": 200},
+  {"id": "insalata-iceberg", "name": "Insalata iceberg", "unit": "pz", "category": "Ortofrutta"},
+  {"id": "kiwi", "name": "Kiwi", "unit": "g", "category": "Ortofrutta"},
+  {"id": "actimel", "name": "Actimel", "unit": "pz", "category": "Latticini e uova", "typicalPack": 6},
+  {"id": "formaggio-grattugiato", "name": "Formaggio grattugiato", "unit": "g", "category": "Salumi e formaggi", "typicalPack": 100},
+  {"id": "pavesini", "name": "Pavesini", "unit": "g", "category": "Dolci e colazione", "typicalPack": 200},
+  {"id": "pop-corn", "name": "Pop corn", "unit": "g", "category": "Panetteria", "typicalPack": 300},
+  {"id": "salsa-bbq", "name": "Salsa BBQ", "unit": "g", "category": "Condimenti e spezie", "typicalPack": 250},
+  {"id": "birra", "name": "Birra", "unit": "ml", "category": "Bevande", "typicalPack": 330},
+  {"id": "coca-cola", "name": "Coca Cola", "unit": "ml", "category": "Bevande", "typicalPack": 1500},
+  {"id": "coca-cola-zero", "name": "Coca Cola Zero", "unit": "ml", "category": "Bevande", "typicalPack": 1500},
+  {"id": "te-pesca-limone", "name": "Tè pesca/limone", "unit": "ml", "category": "Bevande", "typicalPack": 1500},
+  {"id": "vino-rosso", "name": "Vino rosso", "unit": "ml", "category": "Bevande", "typicalPack": 750},
+  {"id": "vino-bianco", "name": "Vino bianco", "unit": "ml", "category": "Bevande", "typicalPack": 750}
 ]

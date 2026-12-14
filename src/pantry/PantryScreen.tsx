@@ -7,7 +7,7 @@ import { AddPantryDialog } from "../ingredients/AddPantryDialog";
 import { useState } from "react";
 import { EditPantryDialog, type PantryRow } from "../ingredients/EditPantryDialog";
 import { Button } from "../components/ui/button";
-export function PantryScreen({groupId}:{groupId:string}){
+export default function PantryScreen({groupId}:{groupId:string}){
 	const ingredients = useIngredients(); 
 	const pantry = usePantry(); 
 	const [selected, setSelected] = useState<PantryRow | null>(null)

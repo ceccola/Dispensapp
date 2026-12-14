@@ -1,6 +1,7 @@
 import type {Timestamp} from "firebase/firestore"
 import type {User} from "firebase/auth"
 
+//Categorie degli ingredienti
 export type category = 
   		| 'Ortofrutta'
 		| 'Carne'
@@ -14,8 +15,10 @@ export type category =
 		| 'Dolci e colazione'
 		| 'Bevande'
 		| 'Surgelati'
+
 //Giorno della settimana (0 = domenica)	
 export type weekDay = 0 | 1 | 2 | 3 | 4 | 5 | 6
+
 //Unità di misura ammesse
 export type UnitMeasures = 'g' | 'ml' | 'pz' 
 
@@ -53,7 +56,7 @@ export interface Recipe extends RecipeDoc {
 	id:string
 	invalidRows?:unknown[]
 }
-//---------------------------------
+
 export interface GroupIngredientDoc { //Item personalizzato del gruppo
 	name:string 
 	unit: UnitMeasures

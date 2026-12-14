@@ -5,7 +5,7 @@ import { doc, updateDoc } from "firebase/firestore";
 import { db } from "@/firebase";
 import { ShoppingContent } from "./ShoppingContent";
 
-export function ShoppingScreen({
+export default function ShoppingScreen({
   groupId,
   uid,
 }: {

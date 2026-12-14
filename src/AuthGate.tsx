@@ -3,20 +3,29 @@ import { logout } from './auth/authService.ts'
 import  AuthPage  from './pages/AuthPage.tsx'
 import { GroupSetup } from './groups/GroupSetup.tsx'
 import { GroupProviders } from './shell/GroupProviders.tsx'
-import { PantryScreen } from './pantry/PantryScreen.tsx'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AppShell } from './shell/AppShell.tsx'
-import { SettingsScreen } from './settings/SettingsScreen.tsx'
-import { RecipeScreen } from './recipes/RecipeScreen.tsx'
-import { MenuSection } from './meals/MenuSection.tsx'
-import { ShoppingScreen } from './shopping/ShoppingScreen.tsx'
 import { NotificationsBootstrap } from './notifications/NotificationBootstrap.tsx'
 import { LoaderCircle } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
+
+const PantryScreen = lazy(()=>import('./pantry/PantryScreen'))
+const MenuSection = lazy(()=>import('./meals/MenuSection'))
+const ShoppingScreen = lazy(()=> import('./shopping/ShoppingScreen.tsx'))
+const RecipeScreen = lazy(()=>import('./recipes/RecipeScreen'))
+const SettingsScreen = lazy(()=>import('./settings/SettingsScreen'))
 
 export function AuthGate(){
 	const {user, profile, profileStatus, loading, error} = useAuth();
+    const [holdLoader, setHoldLoader] = useState(true)
+    useEffect(()=>{
+        const timer = setTimeout(() => {
+            setHoldLoader(false)
+        }, 500);
+        return ()=> clearTimeout(timer)
+    }, [])
     if(error) return <p> Errore di caricamento. <button onClick={()=>logout()}>Esci</button></p>;
-    if(loading) return (
+    if(loading || holdLoader) return (
         <main className="flex min-h-dvh items-center justify-center bg-background p-6">
             <div
                 className="flex w-full max-w-xs flex-col items-center gap-4 rounded-2xl border bg-card px-8 py-10 text-center shadow-sm"
@@ -41,10 +50,10 @@ export function AuthGate(){
     );
     if(!user) return <AuthPage />;
     if(profileStatus === "missing") return (
-        <div className='rounder.md border p-2'>
+        <div className='rounded.md border p-2'>
             <p>Il profilo associato a questo account non esiste. 
                 <button onClick={()=>logout()}>Esci</button>
-            </p>;
+            </p>
         </div>
     )
     if(!profile?.groupId) return <> <GroupSetup uid={user.uid} /> <button onClick={()=>logout()}>Esci</button></>;
@@ -52,7 +61,8 @@ export function AuthGate(){
         <GroupProviders groupId={profile.groupId}>
             <NotificationsBootstrap uid={user.uid}/>
              <BrowserRouter>
-                 <Routes>
+             <Suspense fallback={<LoaderCircle className='size-4 motion-safe:animate-spin' aria-hidden='true'/>}>
+                <Routes>
                     <Route element={<AppShell/>}>
                         <Route index element={<Navigate to='/pantry' replace/>}/>
                         <Route path='/pantry' element={<PantryScreen groupId={profile.groupId}/>}/>
@@ -63,6 +73,8 @@ export function AuthGate(){
                         <Route path='*' element={<Navigate to='/pantry' replace/>}/>
                     </Route>
                 </Routes>
+             </Suspense>
+                 
             </BrowserRouter>
         </GroupProviders>
 

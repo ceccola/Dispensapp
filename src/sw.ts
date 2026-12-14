@@ -10,7 +10,7 @@ clientsClaim();
 precacheAndRoute(self.__WB_MANIFEST);
 
 self.addEventListener("push", (event)=>{
-	let payload: any = {};
+	let payload
 	try {
 		payload = event.data?.json()??{};
 	} catch {

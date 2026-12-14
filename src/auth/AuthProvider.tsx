@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { onAuthStateChanged, type User } from "firebase/auth";
 import { doc, onSnapshot } from "firebase/firestore";
-import { auth, db } from "../firebase"; // adatta il percorso al tuo
+import { auth, db } from "../firebase";
 import {
   AuthContext,
   type ProfileStatus,
@@ -11,7 +11,7 @@ import {
 //Provider per il contesto di autenticazione
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<User | null>(null); //Profilo dell'utente
+  const [user, setUser] = useState<User | null>(null); //Profilo firestore
   const [authReady, setAuthReady] = useState(false); 
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [profileStatus, setProfileStatus] =

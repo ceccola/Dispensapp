@@ -2,7 +2,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { MealsScreen } from "./MealsScreen";
 import { PendingMeals } from "./PendingMeals";
 
-export function MenuSection({
+export default function MenuSection({
 	groupId,
 	uid,
 }: {
@@ -10,7 +10,7 @@ export function MenuSection({
 	uid: string;
 }) {
 	return (
-		<Tabs defaultValue="conferma">
+		<Tabs defaultValue="pianifica">
 			<TabsList>
 				<TabsTrigger value="pianifica">Pianifica</TabsTrigger>
 				<TabsTrigger value="conferma">Conferma</TabsTrigger>

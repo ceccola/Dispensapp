@@ -24,7 +24,7 @@ const weekDayNames: Record<weekDay, string> = {
   6: "Sabato",
 };
 
-export function SettingsScreen({
+export default function SettingsScreen({
   groupId,
   user,
   logout,
