@@ -42,7 +42,7 @@ export function ShoppingContent({
 			);
 		}
 		case "none": {
-			listId = prevD;
+			listId = nextD;
 			break;
 		}
 		case "ready": {

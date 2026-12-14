@@ -83,11 +83,16 @@ export function projectPantry(
 		);
 	}
 	//Per ogni entry della dispensa, calcola la proiezione delle scorte fino al giorno della spesa
-	const result: Map<string, PantryEntry> = new Map();
-	for (const [id, entry] of pantry) {
+	const result: Map<string, PantryEntry> = new Map(pantry);
+	for (const id of consumptionMap.keys()) {
+		if (!result.has(id)) {
+			result.set(id, { qty: 0 });
+		}
+	}
+	for (const [id, entry] of result) {
 		const consumption = consumptionMap.get(id) ?? 0;
 		const qty = entry.qty;
-		result.set(id, { ...entry, qty: Math.max(0, qty - consumption) });
+		result.set(id, { ...entry, qty: qty - consumption });
 	}
 
 	return result;

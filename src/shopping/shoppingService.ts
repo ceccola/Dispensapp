@@ -68,7 +68,7 @@ export async function generateShoppingList(
           query(
             g("meals"),
             where(documentId(), ">=", from),
-            where(documentId(), "<", toExclusive),
+            where(documentId(), "<", addDays(toExclusive, 1)),
           ),
         ),
         getDocsFromServer(g("pantry")),
@@ -103,6 +103,7 @@ export async function generateShoppingList(
       throw new ShoppingServiceError("invalid-pantry"); 
     pantry.set(d.id, { qty, minThreshold });
   }
+  
 
   //Parsing delle ricette 
   const recipes = new Map<string, Recipe>();
@@ -121,11 +122,13 @@ export async function generateShoppingList(
     plannedInRange(meals, null, period.projectUntil),
     recipes,
   );
+  
   const required = needsFromMeals( 
     //Ingredienti necessari fino al prossimo giorno della spesa
     plannedInRange(meals, period.needsFrom,period.needsTo),
     recipes,
   );
+
   const rows = computeShopping(
     required.needs,
     projectPantry(pantry, consumed.needs),
@@ -148,8 +151,8 @@ export async function generateShoppingList(
       toCreate.push(r)
       continue
     }
-    const same = Number (Math.abs(r.qty-old.data().qty).toFixed(0))
-    if(!same){ //Se è cambiata la quantità -> elimina e ricrea
+    const oldQty = old.data().qty
+    if(typeof oldQty !== "number" || !Number.isFinite(oldQty) || r.qty !== oldQty){ //Se è cambiata la quantità -> elimina e ricrea
       toDelete.push(old.ref)
       toCreate.push(r)
     } 

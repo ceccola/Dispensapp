@@ -73,7 +73,7 @@ export  function EditPantryDialog({item, groupId, onClose}:{item:PantryRow, grou
 							</AlertDialogHeader>
 							<AlertDialogFooter>
 								<AlertDialogCancel variant="outline" size="default">Annulla</AlertDialogCancel>
-								<AlertDialogAction onClick={handleDelete}>Elimina</AlertDialogAction>
+								<AlertDialogAction variant="destructive" onClick={handleDelete}>Elimina</AlertDialogAction>
 							</AlertDialogFooter>
 						</AlertDialogContent>
 					</AlertDialog>
